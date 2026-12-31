@@ -1,0 +1,543 @@
+{
+  "lab": "gd-m6-20261231-1938",
+  "stats": {
+    "accepted": 4,
+    "completed": 4,
+    "intents": 4,
+    "sends": 4,
+    "new": 2,
+    "cross": 2,
+    "unique_routes": 2,
+    "pairs": [
+      "A01F",
+      "B01F"
+    ],
+    "confirmed": 4,
+    "files": 0,
+    "clean_evidence": 3,
+    "clean_new": 1,
+    "clean_cross": 2,
+    "clean_pairs": [
+      "A01F"
+    ],
+    "first_pass": 3,
+    "faults": [
+      "B01F"
+    ],
+    "incomplete_silence": [
+      "B01"
+    ],
+    "not_admitted": [
+      "A02",
+      "B02",
+      "A02F",
+      "B02F",
+      "A03",
+      "B03",
+      "A03F",
+      "B03F",
+      "A04",
+      "B04",
+      "A04F",
+      "B04F",
+      "A05",
+      "B05",
+      "A05F",
+      "B05F",
+      "A06",
+      "B06",
+      "A07",
+      "B07",
+      "A08",
+      "B08",
+      "A09",
+      "B09",
+      "A10",
+      "B10",
+      "B11"
+    ],
+    "preview": 16
+  },
+  "timings": {
+    "queue_s": {
+      "n": 4,
+      "p50": 0.381,
+      "p95": 0.702,
+      "maximum": 0.702
+    },
+    "admission_ms": {
+      "n": 4,
+      "p50": 20.63,
+      "p95": 25.182,
+      "maximum": 25.182
+    },
+    "invoke_to_ack_s": {
+      "n": 4,
+      "p50": 2.301,
+      "p95": 8.2,
+      "maximum": 8.2
+    },
+    "registered_to_complete_s": {
+      "n": 4,
+      "p50": 19.937,
+      "p95": 21.009,
+      "maximum": 21.009
+    },
+    "preview_s": {
+      "n": 4,
+      "p50": 4.546,
+      "p95": 5.813,
+      "maximum": 5.813
+    },
+    "recovery_to_replay_s": {
+      "n": 1,
+      "p50": 18.984,
+      "p95": 18.984,
+      "maximum": 18.984
+    }
+  },
+  "host": {
+    "processes": {
+      "desktop": 1,
+      "acp": 3
+    },
+    "calls": {
+      "acp": {
+        "status": 1,
+        "dispatch": 1,
+        "followup": 2
+      },
+      "desktop": {
+        "status": 2,
+        "dispatch": 1,
+        "followup": 1
+      }
+    },
+    "status_ms": {
+      "n": 3,
+      "p50": 9.37,
+      "p95": 11.38,
+      "maximum": 11.38
+    }
+  },
+  "tasks": [
+    {
+      "step": "A01",
+      "task": "t_06d6ef2d9fbb47ca82893bfed43eb82e",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "desktop",
+      "request_digest": "a8ba937ae943e622",
+      "conv": "26399bee9cee",
+      "route": "724699a3a1e7",
+      "parent": null,
+      "epochs": [
+        1
+      ],
+      "claimed_stages": [
+        "QUEUED"
+      ],
+      "accepted_at": 1798717621.1789455,
+      "observed_at": 1798717629.3404176,
+      "completed_at": 1798717641.601775,
+      "invoke_at": [
+        1798717626.7535756
+      ],
+      "rpc": [
+        {
+          "at": 1798717621.1539578,
+          "pid": 15284,
+          "ppid": 30376,
+          "desktop_pid": 11200,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "COMPLETED"
+        }
+      ],
+      "writes": 1,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 0,
+      "seconds": 20.423,
+      "missing_worker_reports": 0,
+      "pauses": [],
+      "monitor_through": 1798717641.601775,
+      "witness": "2c74f96a5673",
+      "silence_flags": [],
+      "files": [],
+      "result_sha256": "688ed06c38c6593cd0afdf5a985c85337b06871990aef1a70226e21427fc2125"
+    },
+    {
+      "step": "B01",
+      "task": "t_f6bfb632b281404cb3c6a5dc47872559",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "acp",
+      "request_digest": "aa518273a003ae8f",
+      "conv": "21448d9b9ed2",
+      "route": "97f155586cf8",
+      "parent": null,
+      "epochs": [
+        2
+      ],
+      "claimed_stages": [
+        "QUEUED"
+      ],
+      "accepted_at": 1798717719.770009,
+      "observed_at": 1798717734.4277625,
+      "completed_at": 1798717740.7786434,
+      "invoke_at": [
+        1798717726.2275062
+      ],
+      "rpc": [
+        {
+          "at": 1798717719.749379,
+          "pid": 9080,
+          "ppid": 32776,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "COMPLETED"
+        }
+      ],
+      "writes": 1,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 0,
+      "seconds": 21.009,
+      "missing_worker_reports": 0,
+      "pauses": [],
+      "monitor_through": 1798717744.2106647,
+      "witness": "2c74f96a5673",
+      "silence_flags": [
+        "unattributed_clipboard_change"
+      ],
+      "model_readback": true,
+      "files": [],
+      "result_sha256": "e842414e5d6871f4335633a2520a60e636bd4568e3563d5a4d176e3243c241c8"
+    },
+    {
+      "step": "A01F",
+      "task": "t_f3b62b70299d43c8ab585252d83d055b",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "desktop",
+      "request_digest": "79d88854a941121e",
+      "conv": "26399bee9cee",
+      "route": "724699a3a1e7",
+      "parent": "A01",
+      "epochs": [
+        3
+      ],
+      "claimed_stages": [
+        "QUEUED"
+      ],
+      "accepted_at": 1798717787.893881,
+      "observed_at": 1798717794.4351766,
+      "completed_at": 1798717806.28128,
+      "invoke_at": [
+        1798717792.134212
+      ],
+      "rpc": [
+        {
+          "at": 1798717787.8686988,
+          "pid": 15284,
+          "ppid": 30376,
+          "desktop_pid": 11200,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "COMPLETED"
+        }
+      ],
+      "writes": 1,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 1,
+      "seconds": 18.387,
+      "missing_worker_reports": 0,
+      "pauses": [],
+      "monitor_through": 1798717806.28128,
+      "witness": "2c74f96a5673",
+      "silence_flags": [],
+      "switched": true,
+      "files": [],
+      "result_sha256": "40e9d279ddcce404abba07750dc148a81aad406b3a18acc0d949366b1e016fb3"
+    },
+    {
+      "step": "B01F",
+      "task": "t_616f467a52e6480ea2d0c414cf406cd3",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "acp",
+      "request_digest": "84695ce90f8f4fb3",
+      "conv": "21448d9b9ed2",
+      "route": "97f155586cf8",
+      "parent": "B01",
+      "epochs": [
+        4,
+        5
+      ],
+      "claimed_stages": [
+        "QUEUED",
+        "WAIT_RESULT"
+      ],
+      "accepted_at": 1798717825.8252544,
+      "observed_at": 1798717833.0809028,
+      "completed_at": 1798717845.7623348,
+      "invoke_at": [
+        1798717830.7983446
+      ],
+      "rpc": [
+        {
+          "at": 1798717825.805298,
+          "pid": 17340,
+          "ppid": 33884,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "interrupted",
+          "error": "CancelledError",
+          "cancelled": true,
+          "stage": null
+        },
+        {
+          "at": 1798717848.422726,
+          "pid": 30416,
+          "ppid": 42688,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "COMPLETED"
+        }
+      ],
+      "writes": 2,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 1,
+      "seconds": 19.937,
+      "missing_worker_reports": 1,
+      "pauses": [],
+      "cut": "cancel",
+      "cut_at": 1798717833.305409,
+      "replay_at": 1798717852.289838,
+      "replay": "COMPLETED",
+      "replay_s": 18.984,
+      "monitor_through": 1798717862.4774396,
+      "witness": "2c74f96a5673",
+      "silence_flags": [],
+      "switched": true,
+      "model_readback": true,
+      "files": [],
+      "result_sha256": "ea7ab6f8513667ad95184e203762884f14ec9c8c8a5cd01cf0779fad5cfc7dc1"
+    }
+  ],
+  "watches": [
+    {
+      "ref": "3af5a995260e",
+      "pid": 10680,
+      "observer": 26428,
+      "start": 1798718068.5343542,
+      "end": 1798718075.849135,
+      "closed": true,
+      "version": "1.29.3",
+      "pulses": 7,
+      "max_pulse_interval_s": 1.291,
+      "elapsed_s": 7.297,
+      "timeline_full": false,
+      "gap_ms": 16.0,
+      "hooks": true,
+      "stats": {
+        "bad_samples": 85,
+        "coverage_checks": 38,
+        "fully_covered": 38,
+        "last_input_changes": 2,
+        "samples": 1498
+      },
+      "reason": "INPUT_STATE_UNKNOWN",
+      "event_times": {
+        "bad_samples": [
+          1798718075.3801,
+          1798718075.3801,
+          1798718075.3801,
+          1798718075.3961,
+          1798718075.3961,
+          1798718075.3961,
+          1798718075.4111,
+          1798718075.4111,
+          1798718075.4271,
+          1798718075.4271,
+          1798718075.4271,
+          1798718075.4431,
+          1798718075.4431,
+          1798718075.4431,
+          1798718075.4581,
+          1798718075.4581,
+          1798718075.4581,
+          1798718075.4741,
+          1798718075.4741,
+          1798718075.4901,
+          1798718075.4901,
+          1798718075.4901,
+          1798718075.5051,
+          1798718075.5051,
+          1798718075.5051,
+          1798718075.5211,
+          1798718075.5211,
+          1798718075.5211,
+          1798718075.5361,
+          1798718075.5361,
+          1798718075.5521,
+          1798718075.5521,
+          1798718075.5521,
+          1798718075.5681,
+          1798718075.5681,
+          1798718075.5681,
+          1798718075.5831,
+          1798718075.5831,
+          1798718075.5831,
+          1798718075.5991,
+          1798718075.5991,
+          1798718075.5991,
+          1798718075.6151,
+          1798718075.6151,
+          1798718075.6151,
+          1798718075.6301,
+          1798718075.6301,
+          1798718075.6461,
+          1798718075.6461,
+          1798718075.6461,
+          1798718075.6611,
+          1798718075.6611,
+          1798718075.6611,
+          1798718075.6771,
+          1798718075.6771,
+          1798718075.6771,
+          1798718075.6931,
+          1798718075.6931,
+          1798718075.6931,
+          1798718075.7081,
+          1798718075.7081,
+          1798718075.7081,
+          1798718075.7241,
+          1798718075.7241,
+          1798718075.7401,
+          1798718075.7401,
+          1798718075.7401,
+          1798718075.7551,
+          1798718075.7551,
+          1798718075.7551,
+          1798718075.7711,
+          1798718075.7711,
+          1798718075.7711,
+          1798718075.7861,
+          1798718075.7861,
+          1798718075.7861,
+          1798718075.8021,
+          1798718075.8021,
+          1798718075.8021,
+          1798718075.8181,
+          1798718075.8181,
+          1798718075.8331,
+          1798718075.8331,
+          1798718075.8331,
+          1798718075.8491
+        ]
+      }
+    },
+    {
+      "ref": "2c74f96a5673",
+      "pid": 29992,
+      "observer": 31040,
+      "start": 1798717466.5847213,
+      "end": 1798717877.987691,
+      "closed": true,
+      "version": "1.29.3",
+      "pulses": 410,
+      "max_pulse_interval_s": 1.018,
+      "elapsed_s": 411.391,
+      "timeline_full": false,
+      "gap_ms": 63.0,
+      "hooks": true,
+      "stats": {
+        "capture_changes": 24,
+        "clipboard_changes": 4,
+        "coverage_checks": 2286,
+        "focus_changes": 3,
+        "foreground_changes": 2,
+        "foreground_events": 3,
+        "fully_covered": 2286,
+        "gem_foreground_events": 1,
+        "gem_object_focus": 2,
+        "last_input_changes": 271,
+        "pointer_changes": 411,
+        "samples": 91424,
+        "unattributed_clipboard_change": 4
+      },
+      "reason": "USER_TAKEOVER",
+      "event_times": {
+        "gem_foreground_events": [
+          1798717877.5187
+        ],
+        "unattributed_clipboard_change": [
+          1798717522.2377,
+          1798717523.0027,
+          1798717727.2837,
+          1798717728.0497
+        ]
+      }
+    }
+  ],
+  "isolation": {
+    "comtypes": "1.5.1",
+    "control_outside_mounts": true,
+    "db": 1,
+    "mcp": "2.3.0",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "projects": 2,
+    "python": "3.11.11",
+    "stopped": {
+      "absolute": "INVALID_PATH",
+      "credentials": "PROJECT_NOT_ALLOWED",
+      "drive": "INVALID_PATH",
+      "exchange": "PROJECT_NOT_ALLOWED",
+      "host": "PROJECT_NOT_ALLOWED",
+      "private": "PROJECT_NOT_ALLOWED",
+      "sibling": "PROJECT_NOT_ALLOWED",
+      "stream": "INVALID_PATH",
+      "traversal": "INVALID_PATH"
+    },
+    "unchanged_count": 4
+  },
+  "rollback": {
+    "workspace": "absent",
+    "exact": true,
+    "host_reload_absent": true,
+    "pins": 0,
+    "alias_recorded_before": false,
+    "aliases_after": [
+      "antigravity"
+    ],
+    "global_verified": [
+      "antigravity",
+      "antigravity-cli",
+      "antigravity-ide",
+      "config"
+    ],
+    "backed_up": 3
+  }
+}

@@ -1,0 +1,633 @@
+{
+  "lab": "gd-m4-20261231-pilot",
+  "tool": "stdio MCP test client",
+  "tasks": [
+    {
+      "step": "A1",
+      "id": "t_e3e6be067fe54f2192e05d0a50e12c08",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        1
+      ],
+      "parent": null,
+      "project": "de90831b6582",
+      "conv": "668ef4363b33",
+      "route": "1992f58f7fb0",
+      "frontend_pids": [
+        27212
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 0,
+      "turn_hash": "823bd4d27a91b3b5",
+      "seconds": 42.95,
+      "ack_seconds": 8.267,
+      "answer_matches": true,
+      "files": [
+        {
+          "bytes": 39,
+          "kind": "json",
+          "path": "result.json",
+          "sha256": "1be7b261ab9036cc5d61fef6005751eb4e44fb1375e97387184228c3342b3c90"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
+    },
+    {
+      "step": "B1",
+      "id": "t_e171e6fdd00a4052807ecb18f2810878",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        2
+      ],
+      "parent": null,
+      "project": "6b3846a9b7c1",
+      "conv": "43672120d9e8",
+      "route": "5b7c7e97b7a2",
+      "frontend_pids": [
+        14668
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 0,
+      "turn_hash": "fbed39c7e79b87df",
+      "seconds": 38.74,
+      "ack_seconds": 8.565,
+      "answer_matches": true,
+      "files": [
+        {
+          "bytes": 41,
+          "kind": "json",
+          "path": "result.json",
+          "sha256": "6dfc35924bf4ad1047b494e7db35d16a6c5432f4030899ef079c8eca269bf98b"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
+    },
+    {
+      "step": "A2",
+      "id": "t_c75144246bb2456e830cecc8f6e2f50e",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        3,
+        4
+      ],
+      "parent": "A1",
+      "project": "de90831b6582",
+      "conv": "668ef4363b33",
+      "route": "1992f58f7fb0",
+      "frontend_pids": [
+        41116,
+        29548
+      ],
+      "pauses": [
+        "USER_TAKEOVER"
+      ],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 1,
+      "turn_hash": "05fd242eadd00aef",
+      "seconds": 87.78,
+      "ack_seconds": 2.497,
+      "answer_matches": true,
+      "files": [],
+      "result_sha256": "5765747776d5d8d70dca1452490b055e1e241a93b055b1e51c771d136eae05fb"
+    },
+    {
+      "step": "B2",
+      "id": "t_7016b1fd65ac42e99491e27a1a9a7c2e",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        5
+      ],
+      "parent": "B1",
+      "project": "6b3846a9b7c1",
+      "conv": "43672120d9e8",
+      "route": "5b7c7e97b7a2",
+      "frontend_pids": [
+        8468,
+        33636
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 1,
+      "turn_hash": "58180b4480f39085",
+      "seconds": 37.25,
+      "ack_seconds": 2.61,
+      "answer_matches": true,
+      "files": [
+        {
+          "bytes": 74,
+          "kind": "json",
+          "path": "updated.json",
+          "sha256": "2144dd112a0961ddef19542e0be418c9d546c333263bc0274cc5655acf37eea9"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
+    },
+    {
+      "step": "A3",
+      "id": "t_74008f185ba0475fbd393348ba21e998",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        7,
+        8
+      ],
+      "parent": "A2",
+      "project": "de90831b6582",
+      "conv": "668ef4363b33",
+      "route": "1992f58f7fb0",
+      "frontend_pids": [
+        14932,
+        26172
+      ],
+      "pauses": [
+        "UIA_UNAVAILABLE"
+      ],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 1,
+      "turn_hash": "bf327250b9bb9ce0",
+      "seconds": 116.85,
+      "ack_seconds": 2.595,
+      "answer_matches": true,
+      "files": [
+        {
+          "bytes": 69,
+          "kind": "json",
+          "path": "updated.json",
+          "sha256": "5fd337a6d02f4bf421d83c9f87f10ba21ee3b7ec340188388faf3bb571b49784"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
+    },
+    {
+      "step": "B3",
+      "id": "t_5ee559525652428f994468a9afdb963a",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        9,
+        10
+      ],
+      "parent": "B2",
+      "project": "6b3846a9b7c1",
+      "conv": "43672120d9e8",
+      "route": "5b7c7e97b7a2",
+      "frontend_pids": [
+        27924,
+        9596
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 1,
+      "turn_hash": "95d32461861e88c6",
+      "seconds": 22.1,
+      "ack_seconds": 3.31,
+      "answer_matches": true,
+      "files": [],
+      "result_sha256": "529db93f38a70a43c0a3649751dc750768a33e78d3b034425d31cf0fce5b2cdd"
+    },
+    {
+      "step": "B4",
+      "id": "t_ba0eba3a2e7d41d6bb8c956e465c5066",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        11
+      ],
+      "parent": "B3",
+      "project": "6b3846a9b7c1",
+      "conv": "43672120d9e8",
+      "route": "5b7c7e97b7a2",
+      "frontend_pids": [
+        42092
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 0,
+      "turn_hash": "cf09ec448d219cf7",
+      "seconds": 19.65,
+      "ack_seconds": 2.626,
+      "answer_matches": true,
+      "files": [],
+      "result_sha256": "529db93f38a70a43c0a3649751dc750768a33e78d3b034425d31cf0fce5b2cdd"
+    },
+    {
+      "step": "A4",
+      "id": "t_dc933664002c4df686f9b5f7fcf1915f",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "epochs": [
+        12
+      ],
+      "parent": "A3",
+      "project": "de90831b6582",
+      "conv": "668ef4363b33",
+      "route": "1992f58f7fb0",
+      "frontend_pids": [
+        26472
+      ],
+      "pauses": [],
+      "intent": true,
+      "edits": 1,
+      "sends": 1,
+      "navigations": 1,
+      "turn_hash": "0011894f48e44d3f",
+      "seconds": 20.48,
+      "ack_seconds": 2.63,
+      "answer_matches": true,
+      "files": [],
+      "result_sha256": "5765747776d5d8d70dca1452490b055e1e241a93b055b1e51c771d136eae05fb"
+    },
+    {
+      "step": "A5",
+      "id": "t_8ce52bab299d4ac08e4328cfe8374ae1",
+      "stage": "PAUSED",
+      "delivery": "NOT_SENT",
+      "epochs": [
+        13
+      ],
+      "parent": "A4",
+      "project": "de90831b6582",
+      "conv": "668ef4363b33",
+      "route": "1992f58f7fb0",
+      "frontend_pids": [
+        27596
+      ],
+      "pauses": [
+        "SESSION_DIVERGED"
+      ],
+      "intent": false,
+      "edits": 0,
+      "sends": 0,
+      "navigations": 0,
+      "turn_hash": "77d00197f697a5a7",
+      "visible_pairs": 5,
+      "managed_pairs": 4,
+      "manual_marker_verified": true,
+      "manual_reply_matched": true
+    }
+  ],
+  "totals": {
+    "completed": 8,
+    "intents": 8,
+    "sends": 8,
+    "route_opens": 5,
+    "verified_files": 4,
+    "monitor_without_takeover": {
+      "capture_changes": 51,
+      "coverage_checks": 1292,
+      "fully_covered": 1292,
+      "last_input_changes": 1955,
+      "pointer_changes": 2669,
+      "samples": 51450,
+      "empty_foreground_samples": 2,
+      "focus_changes": 21,
+      "foreground_changes": 8,
+      "foreground_events": 6
+    },
+    "takeover_segments": 1
+  },
+  "segments": [
+    {
+      "trace": "run-20261231-182114-580501.jsonl",
+      "sha256": "47d77fed6aaa1e8470b4428722d43ccaa73397d7f0ae99fb0aa2bb87a840804b",
+      "step": "A1",
+      "epoch": 1,
+      "initial": "QUEUED",
+      "worker": 24184,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "tasks",
+        "expand",
+        "select",
+        "set_value",
+        "send"
+      ],
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 4,
+        "coverage_checks": 234,
+        "fully_covered": 234,
+        "last_input_changes": 127,
+        "pointer_changes": 225,
+        "samples": 9351
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182212-322321.jsonl",
+      "sha256": "c2027ff16fed5ff9d84689cf36b4d40b0e4a08e5e4ad99dabe73420676010795",
+      "step": "B1",
+      "epoch": 2,
+      "initial": "QUEUED",
+      "worker": 38440,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "new_page",
+        "tasks",
+        "expand",
+        "select",
+        "set_value",
+        "send"
+      ],
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 8,
+        "coverage_checks": 206,
+        "fully_covered": 206,
+        "last_input_changes": 337,
+        "pointer_changes": 513,
+        "samples": 8240
+      },
+      "gap_ms": 31.0
+    },
+    {
+      "trace": "run-20261231-182312-249037.jsonl",
+      "sha256": "14edd9b6f83cd93c6df57f971b252a46a19381e3f4e3ac0e3844219eb66ce0da",
+      "step": "A2",
+      "epoch": 3,
+      "initial": "QUEUED",
+      "monitor_reason": "USER_TAKEOVER",
+      "stats": {
+        "capture_changes": 2,
+        "coverage_checks": 5,
+        "empty_foreground_samples": 1,
+        "focus_changes": 4,
+        "foreground_changes": 3,
+        "foreground_events": 2,
+        "fully_covered": 2,
+        "gem_focus_samples": 113,
+        "gem_foreground_events": 1,
+        "gem_foreground_samples": 113,
+        "gem_object_focus": 2,
+        "last_input_changes": 19,
+        "pointer_changes": 27,
+        "samples": 193
+      },
+      "gap_ms": 16.0,
+      "reason": "USER_TAKEOVER"
+    },
+    {
+      "trace": "run-20261231-182420-927257.jsonl",
+      "sha256": "901275a5487aac7b7d9e1c6a8277e8c21b906885dd3d8791d55b829ea252a7ff",
+      "step": "A2",
+      "epoch": 4,
+      "initial": "QUEUED",
+      "worker": 5312,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "open_route",
+        "set_value",
+        "send"
+      ],
+      "pairs": 1,
+      "switched": true,
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "coverage_checks": 102,
+        "fully_covered": 102,
+        "samples": 4041
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182456-024953.jsonl",
+      "sha256": "cc34f0e032c3de9ad9349decdbe492c02a590d33a3d34e9082d6fa58826e8259",
+      "step": "B2",
+      "epoch": 5,
+      "initial": "QUEUED",
+      "worker": 42728,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "open_route",
+        "set_value",
+        "send"
+      ],
+      "pairs": 1,
+      "switched": true,
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "coverage_checks": 203,
+        "fully_covered": 203,
+        "last_input_changes": 211,
+        "samples": 8113
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182545-463590.jsonl",
+      "sha256": "8b18869e4e15dcd1c4d2d2a73ef27310c8a5b40294d57b7a5febf6f39098e156",
+      "step": "A3",
+      "epoch": 7,
+      "initial": "QUEUED",
+      "worker": 19856,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "open_route"
+      ],
+      "outcome": "PAUSED",
+      "reason": "UIA_UNAVAILABLE",
+      "monitor_reason": "",
+      "stats": {
+        "coverage_checks": 15,
+        "fully_covered": 15,
+        "last_input_changes": 16,
+        "samples": 567
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182700-907585.jsonl",
+      "sha256": "e6255067a6d71e54450f6cf72cf66fc3da90101432fc551ea07774d334acb408",
+      "step": "A3",
+      "epoch": 8,
+      "initial": "PAUSED",
+      "worker": 42496,
+      "covered": true,
+      "build": "1.29.3",
+      "pairs": 2,
+      "switched": false,
+      "actions": [
+        "set_value",
+        "send"
+      ],
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 20,
+        "coverage_checks": 225,
+        "empty_foreground_samples": 2,
+        "focus_changes": 18,
+        "foreground_changes": 6,
+        "foreground_events": 4,
+        "fully_covered": 225,
+        "last_input_changes": 682,
+        "pointer_changes": 1138,
+        "samples": 8981
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182837-873175.jsonl",
+      "sha256": "a0510a57ebff88becf247332313a12b12201adf5ca661a8bf1852d364392c112",
+      "step": "B3",
+      "epoch": 9,
+      "initial": "QUEUED",
+      "worker": 14436,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "open_route",
+        "set_value",
+        "send"
+      ],
+      "pairs": 2,
+      "switched": true,
+      "cut_after_ack": true,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 8,
+        "coverage_checks": 44,
+        "fully_covered": 44,
+        "last_input_changes": 163,
+        "pointer_changes": 237,
+        "samples": 1734
+      },
+      "gap_ms": 47.0
+    },
+    {
+      "trace": "run-20261231-182850-427345.jsonl",
+      "sha256": "e6bd56dd51355ce2b72e898e591d348e61e8777cbf9f15941b97f117565645ab",
+      "step": "B3",
+      "epoch": 10,
+      "initial": "WAIT_RESULT",
+      "worker": 42364,
+      "covered": true,
+      "build": "1.29.3",
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "coverage_checks": 46,
+        "fully_covered": 46,
+        "last_input_changes": 29,
+        "samples": 1817
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182914-179392.jsonl",
+      "sha256": "26c58401d4622f45ed8fbc86edb0482e1b67288527215a409081967da1f3ccc0",
+      "step": "B4",
+      "epoch": 11,
+      "initial": "QUEUED",
+      "worker": 42568,
+      "covered": true,
+      "build": "1.29.3",
+      "pairs": 3,
+      "switched": false,
+      "actions": [
+        "set_value",
+        "send"
+      ],
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 8,
+        "coverage_checks": 103,
+        "focus_changes": 1,
+        "foreground_changes": 1,
+        "foreground_events": 1,
+        "fully_covered": 103,
+        "last_input_changes": 225,
+        "pointer_changes": 352,
+        "samples": 4108
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-182943-665213.jsonl",
+      "sha256": "7a89c90262fb5c2a099df9dd238579588e3d62a7ec93f916ba7998dee8a6d8c1",
+      "step": "A4",
+      "epoch": 12,
+      "initial": "QUEUED",
+      "worker": 16096,
+      "covered": true,
+      "build": "1.29.3",
+      "actions": [
+        "open_route",
+        "set_value",
+        "send"
+      ],
+      "pairs": 3,
+      "switched": true,
+      "outcome": "COMPLETED",
+      "reason": null,
+      "monitor_reason": "",
+      "stats": {
+        "capture_changes": 3,
+        "coverage_checks": 108,
+        "focus_changes": 2,
+        "foreground_changes": 1,
+        "foreground_events": 1,
+        "fully_covered": 108,
+        "last_input_changes": 165,
+        "pointer_changes": 204,
+        "samples": 4286
+      },
+      "gap_ms": 16.0
+    },
+    {
+      "trace": "run-20261231-183141-438867.jsonl",
+      "sha256": "86fa3ab4a45d18b81ad25625b798913a7f94a79b14d859442c0d01bdd1902f06",
+      "step": "A5",
+      "epoch": 13,
+      "initial": "QUEUED",
+      "worker": 33700,
+      "covered": true,
+      "build": "1.29.3",
+      "monitor_reason": "",
+      "stats": {
+        "coverage_checks": 6,
+        "fully_covered": 6,
+        "samples": 212
+      },
+      "gap_ms": 16.0,
+      "reason": "SESSION_DIVERGED"
+    }
+  ]
+}
