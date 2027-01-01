@@ -20,6 +20,7 @@ def sha(data):
 
 def check_names(names):
     seen = set()
+    parents = set()
     for raw in names:
         parts = raw.split("/")
         if any(
@@ -34,9 +35,12 @@ def check_names(names):
         ):
             raise DockError("INVALID_PATH")
         key = raw.casefold()
-        if any(key == k or key.startswith(k + "/") or k.startswith(key + "/") for k in seen):
+        components = key.split("/")
+        ancestors = ["/".join(components[:n]) for n in range(1, len(components))]
+        if key in seen or key in parents or any(p in seen for p in ancestors):
             raise DockError("DUPLICATE_PATH")
         seen.add(key)
+        parents.update(ancestors)
 
 
 def guarded(root, rel):
@@ -56,15 +60,15 @@ def guarded(root, rel):
     return path
 
 
-def read_file(path):
+def read_file(path, *, limit=MAX_FILE):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
         raise DockError("UNSAFE_LINK")
-    if info.st_size > MAX_FILE:
+    if info.st_size > limit:
         raise DockError("FILE_TOO_LARGE")
     with path.open("rb") as fp:
         first = os.fstat(fp.fileno())
-        data = fp.read(MAX_FILE + 1)
+        data = fp.read(info.st_size + 1)
         last = os.fstat(fp.fileno())
     for other in (first, last, path.lstat()):
         if not os.path.samestat(info, other) or (info.st_mtime_ns, info.st_size, 1) != (
@@ -93,6 +97,7 @@ def inputs(project, body, dest=None):
     check_names(body["inputs"])
     check_names([item["path"] for item in body["outputs"]])
     result = {}
+    packets = []
     total = 0
     try:
         if identity(root) != project["identity"] or root.resolve(strict=True) != root:
@@ -103,8 +108,15 @@ def inputs(project, body, dest=None):
             if total > MAX_TOTAL:
                 raise DockError("TOTAL_TOO_LARGE")
             result[rel] = sig[-1]
+            if body.get("bundle"):
+                packets.append(data)
             if dest is not None:
                 atomic_write(guarded(dest, rel), data)
+        if body.get("bundle"):
+            from .proof import contract, inspect_packets
+
+            contract(body, result)
+            inspect_packets(packets)
         return result
     except OSError:
         raise DockError("INPUT_UNAVAILABLE") from None
@@ -157,6 +169,9 @@ class Artifacts:
     def manifest_bytes(self, answer, files):
         return encode(files).encode()
 
+    def valid_output(self, data, item):
+        return valid(data, item)
+
     def sample(self, specs, now):
         if not specs:
             return "NOT_REQUIRED", []
@@ -173,7 +188,7 @@ class Artifacts:
             return "PENDING", []
         files = []
         for item, (data, sig) in zip(specs, batch, strict=True):
-            if not valid(data, item):
+            if not self.valid_output(data, item):
                 return "INVALID", []
             snap = self.root / "snapshots" / sig[-1]
             if not snap.exists():
@@ -197,8 +212,10 @@ class Artifacts:
         return batch
 
     def verify_source(self, files):
-        if [s[-1] for _, s in self.read(files)] != [f["sha256"] for f in files]:
+        batch = self.read(files)
+        if [s[-1] for _, s in batch] != [f["sha256"] for f in files]:
             raise DockError("OUTPUT_CHANGED")
+        return batch
 
     def publish(self, answer, files, *, verify_only=False):
         def ensure(rel, data):

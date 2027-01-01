@@ -1,6 +1,7 @@
 """Independent Windows observer. One short-lived, opt-in write window per lab."""
 
 import argparse
+import json
 import mmap
 import os
 import secrets
@@ -54,6 +55,12 @@ def before_write(db, ui):
     db.layout.project(ui.t["path"])
     if identity(Path(ui.t["path"])) != ui.t["identity"]:
         raise DockError("PROJECT_CHANGED")
+    frozen = json.loads(ui.t["inputs"])
+    if frozen:
+        if plan.get("input_hash") != digest(frozen):
+            raise DockError("APPROVED_INPUT_CHANGED")
+        if ui.t["armed_at"] is not None:
+            db.artifacts(ui.t).check_inputs(ui.t, copy=False)
     token = current(lab, expected=plan["witness"], hwnd=ui.watch.target.h)
     ui.log("witness", token=token)
 

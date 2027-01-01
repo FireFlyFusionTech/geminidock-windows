@@ -6,14 +6,16 @@
 
 ## 共用环境
 
+0.7.0 的[仓库作业流程](REPO-OPERATIONS.md)复用下述监督、注册和恢复机制。M6 批准同时固定输入文件内容，其他活动请求会阻止替换批准。不要将新作业混入下方固定 31 轮的归档试验。
+
 在项目根目录运行 PowerShell 7。`$py` 指向已安装 `.[windows,test]` 且符合[项目依赖](../pyproject.toml)的 Python 3.11 环境。下文以 `.venv` 为例，若使用其他环境请改用实际绝对路径。正式启动器在 `tools`，复现固定样本还需要 `tests/functional`。
 
 ```powershell
 $py = (Resolve-Path .venv\Scripts\python.exe).Path
 $env:PYTHONUTF8 = '1'
-$env:PYTHONPATH = (Resolve-Path src).Path
-$sessions = @('-B','-P','-X','utf8','-m','geminidock_silent.sessions')
-$setup = @('-B','-P','-X','utf8','-m','geminidock_silent.setup')
+$env:PYTHONPATH = $PWD.Path
+$sessions = @('-B','-P','-X','utf8','-m','src.sessions')
+$setup = @('-B','-P','-X','utf8','-m','src.setup')
 ```
 
 | 边界 | 内容 | 检查 |
@@ -27,7 +29,7 @@ $setup = @('-B','-P','-X','utf8','-m','geminidock_silent.setup')
 
 ## 续测已有试验
 
-[现有记录](M6-WINDOWS.md)停在 B01F 完成、A02 尚未受理的位置。原交换区为 `D:\Code\vibecode\gd-m6-20261231-1938-exchange`，原配置备份在 `%LOCALAPPDATA%\GeminiDockSilent\backups\gd-m6-20261231-1938`。若已产生新记录，先确认最新完成轮与首个未受理请求。
+[现有记录](M6-WINDOWS.md)截至 2027-01-01 已完成 B02，首个未受理步骤为 **A02F**。A02、B02 已验收，不要重发。原交换区为 `D:\Code\vibecode\gd-m6-20261231-1938-exchange`，原配置备份在 `%LOCALAPPDATA%\GeminiDockSilent\backups\gd-m6-20261231-1938`。若已产生新记录，先确认最新完成轮与首个未受理请求。
 
 1. 使用原库检查安装、暂停、执行器和任务状态。以下命令不启动宿主，不批准请求。
 
@@ -37,11 +39,11 @@ $trial = (Resolve-Path "$env:LOCALAPPDATA\GeminiDockSilent\experiments\gd-m6-202
 if ($LASTEXITCODE -ne 0) { throw 'DOCTOR_REVIEW' }
 ```
 
-2. 归档时 `installed=false`、`worker=false`、`pause=null`、`layout=separate`、`automatic_dispatch=false`，4 项全部完成。若与记录不符、存在 `STOP`、有效批准或未决任务，先复核原任务。启动新的 MCP 进程可能唤醒未暂停的在途任务。
-3. 请操作者确认 Gemini 仍停在最后完成的受管页，输入框为空，无生成、弹窗或菜单，并已退至后台。按实际末轮执行[只读交接检查](../tests/functional/m6_cases.py)。它核查账号、地址、完整历史、目录及父轮，不会导航、填写或发送。
+2. 归档时 `installed=false`、`worker=false`、`pause=null`、`layout=separate`、`automatic_dispatch=false`，6 项全部完成。若与记录不符、存在 `STOP`、有效批准或未决任务，先复核原任务。启动新的 MCP 进程可能唤醒未暂停的在途任务。
+3. 确认 Gemini 所在 Windows 会话保持连接，输入桌面可用。请操作者确认 Gemini 仍停在最后完成的受管页，输入框为空，无生成、弹窗或菜单，并已退至后台。不能用空白新对话或侧栏排序替代原页。按实际末轮执行[只读交接检查](../tests/functional/m6_cases.py)。它核查账号、地址、完整历史、目录及父轮，不会导航、填写或发送。
 
 ```powershell
-& $py -B -P -X utf8 tests\functional\m6_cases.py $trial preflight B01F
+& $py -B -P -X utf8 tests\functional\m6_cases.py $trial preflight B02
 if ($LASTEXITCODE -ne 0) { throw 'HANDOFF_REVIEW' }
 ```
 
@@ -91,12 +93,12 @@ if ($LASTEXITCODE -ne 0) { throw 'INSTALL_REVIEW' }
 在独立于宿主的第二个 PowerShell 终端设置相同的 `$py`、`$env:PYTHONPATH` 和 `$trial`，保留终端直到观察期结束。
 
 ```powershell
-& $py -B -P -u -m geminidock_silent.witness $trial --seconds 820
+& $py -B -P -u -m src.witness $trial --seconds 820
 ```
 
 记录 `start` 输出的观察编号 `token`。持续时间允许 1 至 860 秒，需覆盖整批及断连恢复。回到操作终端运行 `& $py @setup doctor $trial`，仅在 `installed=true`、`watch=active` 且完成页面交接后继续。
 
-[观察器](../src/geminidock_silent/witness.py)通过共享内存发布编号、采样时刻、窗口及 PID。采样超过 250 ms 未更新、观察期或窗口变化、`STOP` 和接管事件均可阻止写入。每秒磁盘记录只用于复核。每个新观察期必须重新批准原参数。采样与界面调用间仍有时间差。
+[观察器](../src/witness.py)通过共享内存发布编号、采样时刻、窗口及 PID。采样超过 250 ms 未更新、观察期或窗口变化、`STOP` 和接管事件均可阻止写入。每秒磁盘记录只用于复核。每个新观察期必须重新批准原参数。采样与界面调用间仍有时间差。
 
 ### 样本安排
 
@@ -105,7 +107,8 @@ if ($LASTEXITCODE -ne 0) { throw 'INSTALL_REVIEW' }
 | 范围 | 发起方式 | 操作 |
 |---|---|---|
 | 全新试验的前四轮 | A01 桌面 → B01 官方 CLI → A01F 桌面 → B01F 取消重连 | 桌面轮按下文逐次放行，CLI 用 `acp B01` 和 `cancel B01F`。已有 B01F 记录时全部跳过 |
-| 原现场续测 | `drop A02`，随后 `acp` 批次 | 强制断开本轮 CLI 后恢复，核对两项目文件、回执和宿主读取结果 |
+| 两个单文件首轮 | `drop A02` 通过并核验后再做 `acp B02` | 原现场均已完成，详见[实测](LARGE-REPOSITORIES.md#a02b02-真机现场记录)。仅全新试验或对应原键确未受理时执行 |
+| 后续官方 CLI 样本 | 从首个未受理的步骤开始 | A02F、B02F 只验证历史代号。需要继续原剧本时，再做下一组首轮与追问 |
 | 扩大样本 | `direct` 批次 | 使用已注册的 stdio 命令驱动真实 Gemini，不计入真实 Agent 组数 |
 
 **桌面轮**　例如 A01，执行 `& $py -B -P tests\functional\m6_cases.py $trial approve A01`。将输出的精确参数交给 Agent，只调用一次 `dispatch`，再按原键查 `status`。完成后用 `& $py -B -P tests\functional\m6_cases.py $trial check A01` 核验并执行 `& $py @setup revoke $trial`。A01F 使用对应步骤名和 `followup`。不要同时批准不同请求。
@@ -113,8 +116,8 @@ if ($LASTEXITCODE -ne 0) { throw 'INSTALL_REVIEW' }
 **脚本轮**　[批次脚本](../tests/functional/m6_trial.py)逐轮批准，批准有效期 330 秒，结束时撤销。`cancel` 和 `drop` 在确认送达且结果未回时触发，分别取消等待和结束本轮新建的 CLI。重连只重放原键。按已核实的首个未受理步骤选择下列命令，一次一批，禁止整段重跑。
 
 ```powershell
-& $py -B -P tests\functional\m6_trial.py $trial drop A02
-& $py -B -P tests\functional\m6_trial.py $trial acp B02 A02F B02F A03 B03 A03F B03F
+& $py -B -P tests\functional\m6_trial.py $trial acp A02F B02F
+& $py -B -P tests\functional\m6_trial.py $trial acp A03 B03 A03F B03F
 & $py -B -P tests\functional\m6_trial.py $trial direct A04 B04 A04F B04F A05 B05 A05F B05F
 & $py -B -P tests\functional\m6_trial.py $trial direct A06 B06 A07 B07 A08 B08 A09 B09 A10 B10 B11
 ```
@@ -136,7 +139,7 @@ if ($LASTEXITCODE -ne 0) { throw 'INSTALL_REVIEW' }
 ```powershell
 & $py @setup revoke $trial
 & $py @setup doctor $trial
-& $py -B -P -m geminidock_silent.witness $trial --end $watchId
+& $py -B -P -m src.witness $trial --end $watchId
 $record = & $py @setup rollback $trial
 if ($LASTEXITCODE -ne 0) { throw 'ROLLBACK_REVIEW' }
 $record | Set-Content -Encoding utf8 -LiteralPath "$trial\evidence\rollback.json"

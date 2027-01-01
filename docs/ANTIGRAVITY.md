@@ -43,14 +43,16 @@ Get-Content -LiteralPath $file
 & $py @setup approve $trial --tool dispatch --request $file
 ```
 
-仅将经审核的 JSON 参数交给 Agent，要求用指定工具调用一次。默认本机一次只批准一个请求，330 秒过期，后一次批准会替换上一次。授权绑定安装 ID、请求键和解析后的参数摘要，允许改变 `background` 与 `wait_seconds`。过期后可继续查状态，重放写请求需要有效授权。批准只核准请求参数，输入文件在任务受理时固定摘要并在执行时复核。追问按上表生成新参数，再用 `--tool followup` 批准。
+仅将经审核的 JSON 参数交给 Agent，要求用指定工具调用一次。默认本机一次只批准一个请求，330 秒过期。授权绑定安装 ID、请求键和解析后的参数摘要，允许改变 `background` 与 `wait_seconds`。过期后可继续查状态，重放写请求需要有效授权。追问按上表生成新参数，再用 `--tool followup` 批准。
+
+从 0.7.0 起，M6 对声明的输入在批准时另存内容摘要，首次受理和实际发送前复核。已有活动任务时拒绝用其他键覆盖批准或入队。旧的带文件批准须重新审核，旧任务同键查询和重放仍使用原记录。M4/M5 保留受理时固定输入的历史行为。多文件模式由[本机作业命令](REPO-OPERATIONS.md)生成 `bundle`、输入和输出契约，Agent 应原样提交。单查的 `file_evidence` 表示当前证据。文件已交付后还要在本机执行 `collect`，遇到 `NEED_CONTEXT` 由操作者选择补充资料。
 
 ```powershell
 & $py @setup revoke $trial
 & $py @setup doctor $trial
 ```
 
-[授权检查](../src/geminidock_silent/host.py)和[安装器](../src/geminidock_silent/setup.py)按工作区限制请求。撤销后，已经入队的任务仍有记录。M6 的[写入前检查](../src/geminidock_silent/witness.py)还要求原请求摘要、当前观察期和目录身份全部匹配。撤销或替换批准会阻止该任务继续写界面，不会撤回已发送的消息。M6 不接受 `--allow-registered-projects`。
+[授权检查](../src/host.py)和[安装器](../src/setup.py)按工作区限制请求。撤销后，已经入队的任务仍有记录。M6 的[写入前检查](../src/witness.py)还要求原请求摘要、当前观察期和目录身份全部匹配。撤销或替换批准会阻止该任务继续写界面，不会撤回已发送的消息。M6 不接受 `--allow-registered-projects`。
 
 ## 准备官方 CLI
 

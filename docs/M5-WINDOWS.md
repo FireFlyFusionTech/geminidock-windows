@@ -41,7 +41,7 @@
 | A3 | 只终止本轮受控 agy.exe，MCP 等待中断 | WAIT_RESULT | 原执行器代次 6 继续运行，重连未再次派发 |
 | B3 | 再次取消，另有独立桌面观测 | COMPLETED | 执行代次 8 → 9，新进程从 WAIT_RESULT 回收，重放时已完成 |
 
-宿主断开可能同时结束执行器。重连后由[恢复逻辑](../src/geminidock_silent/recovery.py)依据[发送意图](../src/geminidock_silent/delivery.py)对账，不能依赖子进程存活。三组结果只支持本次故障下的防重结论。
+宿主断开可能同时结束执行器。重连后由[恢复逻辑](../src/recovery.py)依据[发送意图](../src/delivery.py)对账，不能依赖子进程存活。三组结果只支持本次故障下的防重结论。
 
 ### 后台静默与人工接管
 
@@ -63,14 +63,14 @@
 ```powershell
 $py = (Resolve-Path .venv\Scripts\python.exe).Path
 $env:PYTHONUTF8 = '1'
-$env:PYTHONPATH = (Resolve-Path src).Path
+$env:PYTHONPATH = $PWD.Path
 $mount = (Resolve-Path 'D:\专用合成数据根').Path
 $trial = Join-Path $mount ('gd-m5-' + [guid]::NewGuid().ToString('N'))
 $a = (New-Item -ItemType Directory -Path "$trial\A\project").FullName
 $b = (New-Item -ItemType Directory -Path "$trial\B\project").FullName
 New-Item -ItemType Directory -Path "$trial\host","$trial\admin","$trial\evidence" | Out-Null
-$sessions = @('-B','-P','-X','utf8','-m','geminidock_silent.sessions')
-$setup = @('-B','-P','-X','utf8','-m','geminidock_silent.setup')
+$sessions = @('-B','-P','-X','utf8','-m','src.sessions')
+$setup = @('-B','-P','-X','utf8','-m','src.setup')
 & $py @sessions init $trial --project $a --project $b
 $installer = $setup
 # 仅在重做下文 A1 至 B4 的受控剧本时，取消下一行的注释。

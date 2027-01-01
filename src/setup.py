@@ -6,16 +6,24 @@ import math
 import re
 import sys
 import time
+import tomllib
 from pathlib import Path
 from uuid import uuid4
 
 from .contracts import DockError, digest, encode, parse, request_pin
-from .db import identity, local_dir
+from .db import identity, local_dir, uid
 from .lease import mutex
+from .managed import SessionQueue
 from .sessions import backend, validate_lab
-from .workspace import atomic_write, guarded, read_file, reject_constant, sha
+from .workspace import atomic_write, guarded, inputs, read_file, reject_constant, sha
 
 NAME = "geminidock-silent"
+TARGETS = {
+    "antigravity": "host/.agents/mcp_config.json",
+    "claude": "host/.mcp.json",
+    "cursor": "host/.cursor/mcp.json",
+    "codex": "host/.codex/config.toml",
+}
 CONFLICTS = {"gemini-app", "geminidock", "geminidock-win"}
 
 
@@ -57,6 +65,24 @@ def check_writers(servers):
         raise DockError("OTHER_DESKTOP_WRITER")
 
 
+def codex_config(raw):
+    try:
+        obj = tomllib.loads((raw or b"").decode("utf-8-sig"))
+    except ValueError:
+        raise DockError("INVALID_CONFIG") from None
+    servers = obj.get("mcp_servers", {})
+    if not isinstance(servers, dict) or not all(isinstance(v, dict) for v in servers.values()):
+        raise DockError("INVALID_CONFIG")
+    return obj
+
+
+def codex_block(entry):
+    # Append a standalone TOML table. Keep user comments, quoting and newlines intact.
+    rows = [f"[mcp_servers.{NAME}]"]
+    rows.extend(f"{key} = {json.dumps(val, ensure_ascii=False)}" for key, val in entry.items())
+    return ("\n" + "\n".join(rows) + "\n").encode()
+
+
 def snapshot(path):
     try:
         return read_file(path)[0]
@@ -80,8 +106,9 @@ def swap(path, before, after):
 
 
 def registration(lab, installation, *, restricted):
-    launcher = Path(__file__).resolve().parents[2] / "tools" / "run_host.py"
-    if not launcher.is_file():
+    source = Path(__file__).resolve().parent
+    launcher = source.parent / "tools" / "run_host.py"
+    if source.name != "src" or not launcher.is_file():
         raise DockError("CHECKOUT_REQUIRED")
     args = [
         "-I",
@@ -111,11 +138,46 @@ def registration(lab, installation, *, restricted):
 
 
 class Workspace:
-    def __init__(self, lab):
+    def __init__(self, lab, agent=None):
         self.lab = lab
-        self.target = guarded(lab, "host/.agents/mcp_config.json")
         self.record = guarded(lab, "admin/active.json")
         self.backups = guarded(lab, "admin/backups")
+        if agent is None:
+            raw = snapshot(self.record)
+            saved = json.loads(raw) if raw else {}
+            if not isinstance(saved, dict):
+                raise DockError("INSTALLATION_MISMATCH")
+            agent = saved.get("agent", "antigravity")
+        if not isinstance(agent, str) or agent not in TARGETS:
+            raise DockError("INVALID_AGENT")
+        self.agent = agent
+        self.target = guarded(lab, TARGETS[agent])
+        self.probe = lab.name.startswith("gd-probe-")
+
+    def entry(self, token, restricted):
+        if self.probe:
+            script = Path(__file__).resolve().parents[1] / "tools/run_mcp.py"
+            if not script.is_file():
+                raise DockError("CHECKOUT_REQUIRED")
+            base = dict(
+                command=str(Path(sys.executable).resolve()),
+                args=["-I", "-B", "-X", "utf8", "-u", str(script), "--probe"],
+            )
+        else:
+            base = registration(self.lab, token, restricted=restricted)
+        if self.agent == "antigravity":
+            return base
+        result = dict(command=base["command"], args=base["args"])
+        if self.agent == "codex":
+            result["tool_timeout_sec"] = 150
+        elif self.agent == "claude":
+            result["type"] = "stdio"
+        return result
+
+    def servers(self, raw):
+        if self.agent == "codex":
+            return codex_config(raw).get("mcp_servers", {})
+        return config(raw).get("mcpServers", {})
 
     def current(self):
         raw = snapshot(self.record)
@@ -124,6 +186,7 @@ class Workspace:
         obj = json.loads(raw)
         if (
             not isinstance(obj, dict)
+            or obj.get("agent", "antigravity") != self.agent
             or obj.get("target") != str(self.target)
             or not isinstance(obj.get("id"), str)
             or not re.fullmatch("[a-f0-9]{32}", obj["id"])
@@ -135,7 +198,7 @@ class Workspace:
         saved = self.current()
         if not saved or (installation and saved["id"] != installation):
             raise DockError("INSTALLATION_INACTIVE")
-        servers = config(snapshot(self.target)).get("mcpServers", {})
+        servers = self.servers(snapshot(self.target))
         if not removing:
             check_writers(servers)
         entry = servers.get(NAME)
@@ -147,29 +210,34 @@ class Workspace:
         if self.lab.name.startswith("gd-m6-") and not restricted:
             raise DockError("RESTRICTED_INSTALLATION_REQUIRED")
         raw = snapshot(self.target)
-        obj = config(raw)
-        servers = obj.setdefault("mcpServers", {})
+        servers = self.servers(raw)
         check_writers(servers)
         prev = self.current()
         if prev:
             self.active()
-            if prev["entry"] != digest(registration(self.lab, prev["id"], restricted=restricted)):
+            if prev["entry"] != digest(self.entry(prev["id"], restricted)):
                 raise DockError("INSTALLATION_MISMATCH")
             return {"action": "unchanged", "id": prev["id"]}
         if any(k.casefold() == NAME for k in servers):
             raise DockError("SERVICE_NAME_TAKEN")
         token = uuid4().hex
-        entry = registration(self.lab, token, restricted=restricted)
-        servers[NAME] = entry
-        data = data_bytes(obj)
+        entry = self.entry(token, restricted)
+        if self.agent == "codex":
+            data = (raw or b"") + codex_block(entry)
+            if self.servers(data) != {**servers, NAME: entry}:
+                raise DockError("INVALID_CONFIG")
+        else:
+            obj = config(raw)
+            obj.setdefault("mcpServers", {})[NAME] = entry
+            data = data_bytes(obj)
         summary = dict(
             action="preview" if preview else "installed",
             service=NAME,
-            scope="host/.agents/mcp_config.json",
-            existing=len(servers) - 1,
+            scope=TARGETS[self.agent],
+            existing=len(servers),
             before=fingerprint(raw),
             restricted=restricted,
-            tools=entry["enabledTools"],
+            tools=["dispatch", "followup", "status"],
         )
         if preview:
             return summary
@@ -181,6 +249,7 @@ class Workspace:
                 raise DockError("BACKUP_FAILED")
         saved = dict(
             id=token,
+            agent=self.agent,
             target=str(self.target),
             before=fingerprint(raw),
             after=sha(data),
@@ -215,9 +284,20 @@ class Workspace:
         if fingerprint(raw) == saved["before"]:
             restored = raw
         else:
-            self.active(saved["id"], removing=True)
+            entry = self.active(saved["id"], removing=True)
             restored = before
-            if fingerprint(raw) != saved["after"]:
+            if fingerprint(raw) != saved["after"] and self.agent == "codex":
+                block = codex_block(entry)
+                if raw.count(block) != 1:
+                    raise DockError("CONFIG_CHANGED")
+                restored = raw.replace(block, b"", 1)
+                expected = codex_config(raw)
+                del expected["mcp_servers"][NAME]
+                if not expected["mcp_servers"] and "mcp_servers" not in codex_config(restored):
+                    del expected["mcp_servers"]
+                if codex_config(restored) != expected:
+                    raise DockError("CONFIG_CHANGED")
+            elif fingerprint(raw) != saved["after"]:
                 obj = config(raw)
                 del obj["mcpServers"][NAME]
                 restored = data_bytes(obj)
@@ -270,8 +350,14 @@ def update_approval(cfg, db, tool=None, request=None):
         )
         args = parse(tool, raw)
         with db.tx() as c:
+            db.require_slot(c, args.request_id)
+            prior = c.execute(
+                """SELECT r.request_hash,t.inputs FROM requests r
+                JOIN tasks t USING(task_id) WHERE r.request_id=?""",
+                (args.request_id,),
+            ).fetchone()
             project = c.execute(
-                "SELECT project FROM projects WHERE profile=? AND identity=?",
+                "SELECT * FROM projects WHERE profile=? AND identity=?",
                 ("m4", identity(local_dir(args.dir))),
             ).fetchone()
         if not project:
@@ -284,13 +370,24 @@ def update_approval(cfg, db, tool=None, request=None):
         from .witness import current
 
         db.layout.project(args.dir)
-        plan["witness"] = current(cfg.lab)
         plan["request_hash"] = digest(list(canonical))
+        if prior and prior["request_hash"] != plan["request_hash"]:
+            raise DockError("IDEMPOTENCY_CONFLICT")
+        if args.inputs or args.bundle:
+            fingerprints = inputs(project, canonical[0])
+            if prior and fingerprints != json.loads(prior["inputs"]):
+                raise DockError("APPROVED_INPUT_CHANGED")
+            plan["input_hash"] = digest(fingerprints)
+            if args.bundle:
+                SessionQueue(db, "m4").build_prompt(
+                    project, canonical[0], "0" * 32, uid("t_"), fingerprints
+                )
+        plan["witness"] = current(cfg.lab)
     atomic_write(guarded(cfg.lab, "admin/requests.json"), encode(plan).encode())
     return dict(action="approved" if pins else "revoked", pins=pins, expires=expires)
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument(
         "action", choices=("preview", "install", "doctor", "rollback", "approve", "revoke")
@@ -303,7 +400,7 @@ def main():
         action="store_true",
         help="Allow unpinned requests for registered projects. Default requires a local request plan.",
     )
-    opts = ap.parse_args()
+    opts = ap.parse_args(argv)
     approval = opts.action == "approve"
     if (opts.tool is not None) != approval or (opts.request is not None) != approval:
         ap.error("approve requires --tool and --request, other actions accept neither")

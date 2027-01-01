@@ -306,7 +306,7 @@ def control(db, opts, log):
                 opts.handoff = False
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "op",
@@ -332,7 +332,7 @@ def main():
     parser.add_argument("--reason")
     parser.add_argument("--installation")
     parser.add_argument("--restricted", action="store_true")
-    opts = parser.parse_args()
+    opts = parser.parse_args(argv)
     if (
         opts.op in ("reconcile", "abandon", "resume-unstarted", "resume-prepared")
         and not opts.task_id

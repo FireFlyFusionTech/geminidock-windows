@@ -5,7 +5,7 @@ from runpy import run_path
 
 
 def main():
-    source = Path(__file__).resolve().parents[1]
+    source = Path(__file__).resolve().parent
     script = source.parent / "tests" / "functional" / "m3_pilot.py"
     if source.name != "src" or not script.is_file():
         raise SystemExit("The M3 trial requires a source checkout with its functional tests.")

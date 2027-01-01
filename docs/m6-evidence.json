@@ -1,35 +1,34 @@
 {
   "lab": "gd-m6-20261231-1938",
   "stats": {
-    "accepted": 4,
-    "completed": 4,
-    "intents": 4,
-    "sends": 4,
-    "new": 2,
+    "accepted": 6,
+    "completed": 6,
+    "intents": 6,
+    "sends": 6,
+    "new": 4,
     "cross": 2,
-    "unique_routes": 2,
+    "unique_routes": 4,
     "pairs": [
       "A01F",
       "B01F"
     ],
-    "confirmed": 4,
-    "files": 0,
-    "clean_evidence": 3,
-    "clean_new": 1,
+    "confirmed": 6,
+    "files": 2,
+    "clean_evidence": 5,
+    "clean_new": 3,
     "clean_cross": 2,
     "clean_pairs": [
       "A01F"
     ],
-    "first_pass": 3,
+    "first_pass": 4,
     "faults": [
-      "B01F"
+      "B01F",
+      "A02"
     ],
     "incomplete_silence": [
       "B01"
     ],
     "not_admitted": [
-      "A02",
-      "B02",
       "A02F",
       "B02F",
       "A03",
@@ -56,66 +55,72 @@
       "B10",
       "B11"
     ],
-    "preview": 16
+    "preview": 30
   },
   "timings": {
     "queue_s": {
-      "n": 4,
-      "p50": 0.381,
+      "n": 6,
+      "p50": 0.387,
       "p95": 0.702,
       "maximum": 0.702
     },
     "admission_ms": {
-      "n": 4,
-      "p50": 20.63,
+      "n": 6,
+      "p50": 19.956,
       "p95": 25.182,
       "maximum": 25.182
     },
     "invoke_to_ack_s": {
-      "n": 4,
-      "p50": 2.301,
+      "n": 6,
+      "p50": 2.587,
       "p95": 8.2,
       "maximum": 8.2
     },
     "registered_to_complete_s": {
-      "n": 4,
-      "p50": 19.937,
-      "p95": 21.009,
-      "maximum": 21.009
+      "n": 6,
+      "p50": 20.423,
+      "p95": 38.013,
+      "maximum": 38.013
     },
     "preview_s": {
-      "n": 4,
-      "p50": 4.546,
-      "p95": 5.813,
-      "maximum": 5.813
+      "n": 6,
+      "p50": 5.703,
+      "p95": 8.063,
+      "maximum": 8.063
     },
     "recovery_to_replay_s": {
-      "n": 1,
+      "n": 2,
       "p50": 18.984,
-      "p95": 18.984,
-      "maximum": 18.984
+      "p95": 20.392,
+      "maximum": 20.392
     }
   },
   "host": {
     "processes": {
+      "acp": 6,
       "desktop": 1,
-      "acp": 3
+      "direct": 1
     },
     "calls": {
       "acp": {
-        "status": 1,
-        "dispatch": 1,
+        "status": 2,
+        "dispatch": 4,
         "followup": 2
       },
       "desktop": {
         "status": 2,
         "dispatch": 1,
         "followup": 1
+      },
+      "direct": {
+        "status": 1,
+        "dispatch": 0,
+        "followup": 0
       }
     },
     "status_ms": {
-      "n": 3,
-      "p50": 9.37,
+      "n": 5,
+      "p50": 7.03,
       "p95": 11.38,
       "maximum": 11.38
     }
@@ -344,6 +349,138 @@
       "model_readback": true,
       "files": [],
       "result_sha256": "ea7ab6f8513667ad95184e203762884f14ec9c8c8a5cd01cf0779fad5cfc7dc1"
+    },
+    {
+      "step": "A02",
+      "task": "t_7d1add0bf709410db16990d854990fd5",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "acp",
+      "request_digest": "cfe19f7aa2f43590",
+      "conv": "9af1a5314b25",
+      "route": "5a84c1b88fb7",
+      "parent": null,
+      "epochs": [
+        6
+      ],
+      "claimed_stages": [
+        "QUEUED"
+      ],
+      "accepted_at": 1798763159.1829817,
+      "observed_at": 1798763172.994243,
+      "completed_at": 1798763196.7159965,
+      "invoke_at": [
+        1798763164.9564738
+      ],
+      "rpc": [
+        {
+          "at": 1798763159.169759,
+          "pid": 14436,
+          "ppid": 28316,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "interrupted",
+          "error": "CancelledError",
+          "cancelled": false,
+          "stage": null
+        },
+        {
+          "at": 1798763188.6315088,
+          "pid": 43128,
+          "ppid": 35096,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "WAIT_RESULT"
+        }
+      ],
+      "writes": 2,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 0,
+      "seconds": 37.533,
+      "missing_worker_reports": 0,
+      "pauses": [],
+      "cut": "drop",
+      "cut_at": 1798763173.2942195,
+      "replay_at": 1798763193.6864789,
+      "replay": "WAIT_RESULT",
+      "replay_s": 20.392,
+      "monitor_through": 1798763210.7149484,
+      "witness": "fac428db0817",
+      "silence_flags": [],
+      "model_readback": true,
+      "files": [
+        {
+          "bytes": 31,
+          "kind": "json",
+          "path": "result.json",
+          "sha256": "a5dbd4a0b087e81809221321d14d115d7552578bcbd186510f0430c6f07e3bcf"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
+    },
+    {
+      "step": "B02",
+      "task": "t_04a43d965e324cc2bbfc10119135ceca",
+      "stage": "COMPLETED",
+      "delivery": "CONFIRMED",
+      "reason": null,
+      "source": "acp",
+      "request_digest": "5dfdbba45141a69b",
+      "conv": "8c9ff5f2bc33",
+      "route": "788f67196ddc",
+      "parent": null,
+      "epochs": [
+        8
+      ],
+      "claimed_stages": [
+        "QUEUED"
+      ],
+      "accepted_at": 1798763236.1381514,
+      "observed_at": 1798763250.320054,
+      "completed_at": 1798763274.150999,
+      "invoke_at": [
+        1798763242.2170014
+      ],
+      "rpc": [
+        {
+          "at": 1798763236.1242404,
+          "pid": 38156,
+          "ppid": 34912,
+          "desktop_pid": null,
+          "protocol": "2026-07-28",
+          "event": "response",
+          "error": null,
+          "cancelled": false,
+          "stage": "COMPLETED"
+        }
+      ],
+      "writes": 1,
+      "edits": 1,
+      "intents": 1,
+      "sends": 1,
+      "opens": 0,
+      "seconds": 38.013,
+      "missing_worker_reports": 0,
+      "pauses": [],
+      "monitor_through": 1798763277.6199465,
+      "witness": "fac428db0817",
+      "silence_flags": [],
+      "model_readback": true,
+      "files": [
+        {
+          "bytes": 31,
+          "kind": "json",
+          "path": "result.json",
+          "sha256": "31af49caa5436f97cdb00f307f8972327254ddd8f47e976eea21b8e66fcd70bf"
+        }
+      ],
+      "result_sha256": "c2caf6d76447121fd29045f52644dfd029fcf49ec67796e0353e945186e5b56a"
     }
   ],
   "watches": [
@@ -500,6 +637,35 @@
           1798717728.0497
         ]
       }
+    },
+    {
+      "ref": "fac428db0817",
+      "pid": 31344,
+      "observer": 40824,
+      "start": 1798763025.794481,
+      "end": 1798763288.6055639,
+      "closed": true,
+      "version": "1.29.3",
+      "pulses": 262,
+      "max_pulse_interval_s": 1.016,
+      "elapsed_s": 262.781,
+      "timeline_full": false,
+      "gap_ms": 63.0,
+      "hooks": true,
+      "stats": {
+        "capture_changes": 24,
+        "coverage_checks": 1461,
+        "empty_foreground_samples": 1,
+        "focus_changes": 6,
+        "foreground_changes": 5,
+        "foreground_events": 4,
+        "fully_covered": 1461,
+        "last_input_changes": 2297,
+        "pointer_changes": 1460,
+        "samples": 58421
+      },
+      "reason": "",
+      "event_times": {}
     }
   ],
   "isolation": {
@@ -521,7 +687,7 @@
       "stream": "INVALID_PATH",
       "traversal": "INVALID_PATH"
     },
-    "unchanged_count": 4
+    "unchanged_count": 6
   },
   "rollback": {
     "workspace": "absent",

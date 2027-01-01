@@ -1,129 +1,305 @@
+<div align="center">
+
 # GeminiDock Silent
 
-Windows 独立试验项目。当前版本 0.6.0 正在进行[实施计划](../Gemini-App-Antigravity-Windows-技术方案与实施计划.md)的 M6 受控试验。请先看 [M6 现场与剩余验收项](docs/M6-WINDOWS.md)、[部署和回退手册](docs/M6-OPERATIONS.md)及[逐轮脱敏记录](docs/m6-evidence.json)。
+**将 Windows 上的 Gemini App 任务模式接入你的编程助手。**
 
-**自动派发关闭，尚未达到试用门槛。** Antigravity 桌面端与官方 CLI 在同一隔离工作区通过 MCP 驱动 Gemini App。两会话交叉完成 4 轮，其中 1 轮取消后跨进程恢复，无重复发送。3 轮具备完整静默证据。桌面不可用时已停止试验并撤销注册。M6 的真实文件任务、强制断连和扩大样本尚待完成。
+通过 MCP 派发任务、追问同一会话、取回文件。也可以用 CLI 在本地筛选和分包 Git 仓库。
 
-M6 使用独立于宿主的 Windows 观察器，按次审批并在 UI 写入前复核。将控制目录放在所有 Gemini 挂载之外，将两个合成项目放入单独交换区。授权父目录的现有访问权限仍有效。该部署仅适用于可见、非最小化的后台窗口。
+[一键安装](#一键安装) · [选择宿主](#选择宿主) · [接入真实 Gemini](#接入真实-gemini) · [第一次任务](#第一次任务) · [多文件与大仓库](#多文件与大仓库) · [离线试跑](#离线试跑) · [常见问题](#常见问题)
 
-M5 的 7 轮真机完成、1 轮人工接管及 3 次断连重放单独统计，见 [M5 真实宿主验证](docs/M5-WINDOWS.md)、[Agent 使用与回滚](docs/ANTIGRAVITY.md) 和 [M5 脱敏证据](docs/m5-evidence.json)。
+</div>
 
-历史记录见 [M4 多会话试验与恢复指南](docs/M4-WINDOWS.md)、[M4 脱敏记录](docs/m4-evidence.json)、[M3 静默派发试验](docs/M3-WINDOWS.md)、[M0–M2 本机验证记录](docs/VERIFICATION.md) 和 [宿主协议探针记录](docs/antigravity-probe.json)。
+> [!IMPORTANT]
+> **0.7.0 开发版**。安装自检和只读探针不操作 Gemini。真实任务使用 Windows UI Automation，会创建对话并消耗额度。脚本只配置独立工作区，文件夹授权、桌面交接和逐次写入批准由本机操作者完成。
 
-**真机入口会产生真实对话和模型用量。** `gd-silent-sessions` 用独立的 M4 状态库、stdio MCP 和 Windows UIA，支持受管会话间切换、追问、按轮发布文件和中断恢复。M3 单轮合成任务由 [m3_pilot.py](tests/functional/m3_pilot.py) 提供。源码检出和可编辑安装可继续用 `gd-silent-pilot`，普通 wheel 不附带这些测试脚本。两者均需 Gemini 1.29.3 的可见、非最小化后台窗口和预先授权的测试根。测试环境与使用限制见 [M4 操作说明](docs/M4-WINDOWS.md)。这两个入口均不会自动注册到桌面客户端。
+## 一键安装
 
-**下文使用模拟路径。** `gd-silent-mcp` 的普通配置和 `gd-silent` 管理命令只连接模拟库。模拟器生成固定回复和占位文件。真实宿主试验通过 `gd-silent-setup` 单独注册，默认只接收本机明确批准的写请求。
+需要 Windows、PowerShell 7 和 Python 3.11+。首次安装需要能访问 Python 依赖源。
 
-## 在独立目录试跑
+**双击安装**　打开仓库根目录的 [install.cmd](install.cmd)，按提示选择「仅安装并自检」「接入只读探针」或「接入已授权的 Gemini 文件夹」，再按需选择宿主。首次使用建议选 `2`，先确认宿主能连接。
 
-以下 PowerShell 命令在本项目根目录执行，要求 Python 3.11 或更高版本。已有满足 [依赖清单](pyproject.toml) 的解释器可以直接使用，令 `$py` 指向它，并设置 `$env:PYTHONPATH=(Resolve-Path src).Path`。新环境可以这样安装。
+**命令行安装**　在仓库根目录打开 PowerShell，使用 [install.ps1](install.ps1)。
+
+下列命令安装程序并为 Antigravity 注册只读探针，不需要登录 Gemini。
 
 ```powershell
-& 'D:/Win11/Software/Lang/miniconda/envs/audio/python' -m venv .venv
+.\install.ps1 -Agent Antigravity -Probe
+```
+
+脚本会创建或复用仓库的 `.venv`，安装 Windows 依赖，检查依赖版本，通过 stdio 实际调用 `status`，再输出要打开的 `workspace` 路径。无需激活虚拟环境、设置 `PYTHONPATH` 或手写配置。
+
+1. 在宿主中打开输出的 `workspace` 目录，检查并按需确认工作区信任和 MCP 加载提示。
+2. 告诉 Agent「请只调用 geminidock-silent 的 status，参数为 {}，原样返回结果。」
+3. 确认 `mode=probe`、`probe=M0_STATUS_OK`、`desktop_actions=0`。安装器自检通过后，仍需在宿主中完成这一步。探针拒绝派发和追问。
+
+**已有授权目录**的用户可跳过探针，按[桌面交接要求](#接入真实-gemini)准备后直接执行 `.\install.ps1 -Agent Antigravity -Mount 'D:\GeminiExchange'`。
+
+| 需求 | 命令 |
+| --- | --- |
+| 只安装并自检 | `.\install.ps1` |
+| 指定创建虚拟环境的解释器 | `.\install.ps1 -Python 'C:\Python311\python.exe'` |
+| 查看计划，不安装或写入配置 | `.\install.ps1 -Agent Codex -Probe -DryRun` |
+| 更新源码后重新安装依赖 | `.\install.ps1 -Upgrade` |
+| 已安装，只接入新宿主 | `.\scripts\setup-agent.ps1 -Agent Cursor -Probe -Name cursor-demo` |
+
+安装采用可编辑模式，启动器使用绝对路径。保留仓库及 `.venv` 的位置。旧版环境需先执行一次 `-Upgrade`。脚本不会修改系统 PATH 或宿主全局配置。
+
+## 选择宿主
+
+参考 [GeminiDock](https://github.com/hejingzhouai/geminidock) 的安装和接入流程，Windows 版按工作区选择宿主。将命令中的 `-Agent` 换成对应名称即可。
+
+| 宿主 | `-Agent` | 相对 `workspace` 的配置文件 |
+| --- | --- | --- |
+| [Antigravity 桌面端 / CLI](https://antigravity.google/docs/mcp/) | `Antigravity`（默认） | `.agents/mcp_config.json` |
+| [Codex](https://developers.openai.com/codex/mcp/) | `Codex` | `.codex/config.toml`，需信任项目 |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `Claude` | `.mcp.json` |
+| [Cursor](https://cursor.com/guides/coding-agent-mcp) | `Cursor` | `.cursor/mcp.json` |
+
+Antigravity 有[历史真机验收记录](docs/M6-WINDOWS.md)。其他三种宿主已验证配置生成、启动命令、MCP 读回和回滚，实际客户端加载及真机派发仍待验证。
+
+- 默认 `-Name main`。探针与真实工作区分开存放，可以同名。每个工作区只接入一个宿主，重复执行相同命令会复用注册。
+- 切换宿主时，先[回滚](#停用与回滚)原注册再接入，或为新工作区指定另一个 `-Name`。后续命令都要带上相同的 `-Name`。同一时刻只允许一个写入者操作 Gemini。
+- [setup-agent.ps1](scripts/setup-agent.ps1) 支持 `-DryRun` 预览目标和冲突。注册前保存备份。遇到配置冲突、已登记条目被改动或回滚备份损坏时会停止，请保留现场。
+
+## 接入真实 Gemini
+
+### 1. 准备文件夹和桌面
+
+1. 打开 Windows 版 Gemini App，登录并确认可使用任务模式。已验证版本为 [1.29.3](docs/M6-WINDOWS.md#版本与统计口径)。
+2. 新建一个专用空目录，例如 `D:\GeminiExchange`，在 Gemini 的本地文件夹设置中授权读写。只放允许交给 Gemini 的材料。新增小目录不会缩小已有的父目录权限。
+3. 确认侧栏有可核对当前账号的历史会话。手动打开空白新对话，**保留设置中的授权，当前对话不选目录**，无草稿、生成、菜单或弹窗。
+4. 保持唯一的 Gemini 主窗口未最小化，切到 PowerShell 并让它覆盖 Gemini。鼠标移出 Gemini，桌面保持解锁，使用远程桌面时保持连接。
+
+### 2. 注册并检查
+
+请将示例路径替换成实际授权目录。已经通过双击向导接入的用户也可以执行相同命令取回 `$dock`，已有的注册会复用。只需要接入时，可以将 `install.ps1` 换成 `scripts\setup-agent.ps1`。
+
+```powershell
+$dock = .\install.ps1 -Agent Antigravity -Mount 'D:\GeminiExchange'
+$dock | Select-Object workspace,project,trial,config
+.\scripts\setup-agent.ps1 -Action Doctor
+```
+
+| 输出 | 用途 |
+| --- | --- |
+| `workspace` | 在宿主中打开这个 `host` 子目录，切离只读探针工作区 |
+| `project` | 自动创建在授权目录下的小项目，作为请求的 `dir` |
+| `trial` | 私有控制目录，保存数据库、批准、日志与备份。必须处于所有 Gemini 授权范围之外 |
+| `config` | 脚本写入的宿主配置文件 |
+
+新工作区应显示 `installed=True`、`projects=1`、`layout=separate`，无暂停。尚未启动观察器时 `WITNESS_OFFLINE` 正常。打开 `workspace` 后，请 Agent **只调用 `status({})`**。新库应返回 `mode=sessions`、`tasks=[]`、`paused=false`。出现 `probe` 或 `simulation` 时先核对工作区。
+
+脚本创建的工作区位于 `%LOCALAPPDATA%\GeminiDockSilent\workspaces`。以前按手册创建的 `experiments` 目录保持原样，续用旧试验请走[原工作区检查](docs/M6-OPERATIONS.md#续测已有试验)。
+
+## 第一次任务
+
+下面用两个数字验证文件读写，再在同一会话追问。请在刚才的 PowerShell 窗口保留 `$dock`。操作者审核并批准请求，Agent 只负责调用 MCP。
+
+### 1. 准备请求
+
+在原 PowerShell 窗口执行。每个业务请求只生成一次 `request_id`，保留文件供断连后查询。
+
+```powershell
+$a = $dock.project
+$trial = $dock.trial
+'{"a":17,"b":25}' | Out-File -LiteralPath "$a\seed.json" -Encoding utf8 -NoClobber
+$request = Join-Path $trial 'admin\first.json'
+@{
+    request_id = 'sum-' + [guid]::NewGuid().ToString('N')
+    dir = $a
+    brief_text = '读取 in/seed.json，把 a 和 b 的和写到 out/answer.json 的 sum 字段，聊天第一行也写出这个和。'
+    inputs = @('seed.json')
+    outputs = @(@{path='answer.json'; kind='json'; required_keys=@('sum')})
+    background = $true
+} | ConvertTo-Json -Depth 6 | Out-File -LiteralPath $request -Encoding utf8 -NoClobber
+Get-Content -Raw -LiteralPath $request
+```
+
+### 2. 启动独立观察器
+
+在**第二个 PowerShell 窗口**进入源码根目录，运行下面的命令并记下 `start` 输出的 `token`。默认观察 820 秒，可用 `-Seconds` 指定 1–860 秒。观察期间保持这个窗口运行。若注册时指定了 `-Name`，也要在这里传入。
+
+```powershell
+.\scripts\setup-agent.ps1 -Action Watch
+```
+
+回到原窗口运行 `.\scripts\setup-agent.ps1 -Action Doctor`。只有 `installed=true`、`watch=active`、无暂停且无在途任务时才批准。观察期间不要操作 Gemini。观察器退出后，旧批准失效。
+
+### 3. 批准并让 Agent 派发
+
+确认输入、输出和项目路径无误，再执行下面的命令。批准有效期为 **330 秒**，只允许一个请求，批准后不要修改输入文件。
+
+```powershell
+.\scripts\setup-agent.ps1 -Action Approve -Tool dispatch -Request $request
+Get-Content -Raw -LiteralPath $request
+```
+
+将最后输出的请求 JSON 附在下面这段话后发给 Antigravity。不要粘贴 `approve` 的返回值。
+
+> 用 geminidock-silent 的 dispatch 原样提交下面的 JSON 一次。记录 task_id 和 conv_id，按原 request_id 调用 status 查询。若为 running，按 poll_after_ms 等待。若为 done，返回 result、result_path、artifacts 和 can_followup。若断连、暂停或送达不明，只查原任务，停止写入并报告原因。
+
+完成后用实际的 `task_id` 在本机检查交付。期望 `sum` 为 **42**。工具会检查 JSON 格式和必填键，数值是否正确仍需核对。
+
+```powershell
+$taskId = Read-Host '粘贴首轮已完成的 task_id'
+$published = Join-Path $a ".gemini-task\$taskId"
+Get-Content -LiteralPath "$published\result.md"
+Get-Content -Raw -LiteralPath "$published\files\answer.json" | ConvertFrom-Json
+```
+
+### 4. 在同一会话追问
+
+先用 `status` 单查首轮，确认 `status=done`、`can_followup=true`，且观察器仍有效。沿用原项目和 `conv_id`，把最近成功轮的 `task_id` 作为父轮。本例让 Gemini 从对话中取回上次的和，预期答案为 **84**。
+
+```powershell
+$next = Join-Path $trial 'admin\followup.json'
+@{
+    request_id = 'double-' + [guid]::NewGuid().ToString('N')
+    dir = $a
+    conv_id = Read-Host '粘贴首轮的 conv_id'
+    parent_task_id = $taskId
+    text = '把上一轮报告的和乘以 2，第一行只写计算结果。'
+} | ConvertTo-Json | Out-File -LiteralPath $next -Encoding utf8 -NoClobber
+Get-Content -Raw -LiteralPath $next
+```
+
+核对参数后执行 `.\scripts\setup-agent.ps1 -Action Approve -Tool followup -Request $next`。批准成功后把上述 JSON 交给 Agent，将第 3 步的工具名换为 `followup`，沿用相同的查询规则。结束后按[停用与回滚](#停用与回滚)收尾。
+
+## 日常使用
+
+| MCP 工具 | 必填参数 | 使用时机 |
+| --- | --- | --- |
+| `dispatch` | `request_id`、`dir`、`brief_text` | 新任务，创建新会话。`dir` 必须是登记项目的绝对路径 |
+| `followup` | `request_id`、`dir`、`conv_id`、`parent_task_id`、`text` | 原会话继续，新的业务请求使用新键，并单独批准 |
+| `status` | 列表用 `{}`，单查用 `request_id` 或 `task_id` 之一 | 等待、断连恢复、获取结果。`{"all":true,"limit":20}` 可列历史，列表不含正文 |
+
+- **等待**　默认 `background=true`，先返回受理状态。设为 `false` 时，`wait_seconds` 默认 30 秒，可选 1–120 秒。等待结束后任务仍可继续。任务时限 `timeout_min` 默认 15 分钟，可选 1–120 分钟。当前不支持 `model` 参数。
+- **防重**　`request_id` 限 8–128 位英文字母、数字、点、短横线和下划线。超时或切换客户端时，先按原键查 `status`。相同键和相同业务参数指向同一任务。`delivery=UNKNOWN` 时禁止重发、改键或另开会话。
+- **传文件**　`inputs` 和 `outputs[].path` 都填项目相对路径。输入、输出各最多 20 个文件，每个最多 10 MiB，每侧合计最多 50 MiB。输出支持 `json`、`text`、`markdown`。真机完整提示含系统附加说明，限单行 1,600 字符。
+- **取结果**　只使用单查 `done` 后的 `result_path` 和 `artifacts`。真机在 `<项目>/.gemini-task/<task_id>/` 发布 `result.md`、`manifest.json` 和 `files/`。追问要读取旧文件时，把 `.gemini-task/<祖先任务 ID>/files/<文件名>` 加入 `inputs`。`gemini-work/` 仅供本轮交换。
+
+更多参数和可直接交给 Agent 的操作规则见[宿主使用手册](docs/ANTIGRAVITY.md)。
+
+### 重新打开工作区
+
+在仓库根目录运行 `.\scripts\setup-agent.ps1 -Action Doctor`，先核对 `pause`、`worker` 和 `stages`。新启动的 MCP 进程可能唤醒未暂停的在途任务。重新运行原来的 `-Mount` 接入命令，可以取回相同的 `$dock` 和工作区路径。已经回滚的工作区会重新注册。
+
+如果首轮响应丢失，用保存的请求生成查询参数，交给 Agent 只调用 `status`。
+
+```powershell
+$saved = Get-Content -Raw -LiteralPath "$($dock.trial)\admin\first.json" | ConvertFrom-Json
+@{request_id=$saved.request_id} | ConvertTo-Json
+```
+
+继续追问时保留原会话和挂载，确认最新父轮可追问、观察器有效，另存新请求并单独批准。
+
+## 多文件与大仓库
+
+先在本机按文件、符号或改动选取上下文，核对选取结果，再决定是否发送。源仓库和私有作业目录均应放在 Gemini 授权范围之外。下例只生成本地计划，需要已有提交的 Git 仓库。
+
+```powershell
 $py = (Resolve-Path .venv\Scripts\python.exe).Path
-& $py -m pip install -e '.[test]'
+$repoCli = @('-B','-I','-X','utf8','-m','geminidock_silent.repo')
+$source = (Resolve-Path -LiteralPath (Read-Host '输入 Git 仓库根目录')).Path
+$jobs = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\jobs'
+New-Item -ItemType Directory -Force -Path $jobs | Out-Null
+$job = Join-Path $jobs ([guid]::NewGuid().ToString('N'))
+& $py @repoCli plan --repo $source --job $job --task '审查本次改动，列出风险和缺少的测试' --changed --limit 8 --part-kib 32 --batch-size 2
+if ($LASTEXITCODE -ne 0) { throw '请检查 Git 改动和选取范围' }
+$plan = Get-Content -Raw -LiteralPath "$job\plan.json" | ConvertFrom-Json -AsHashtable
+$plan.source.coverage
+$plan.source.files.Keys
 ```
 
-### 1. 登记模拟工作区
+`--changed` 只选择已跟踪的改动。工作树干净时可换成 `--focus src/文件名.py` 或 `--symbol 函数名`。未跟踪或被忽略的文件需逐个用 `--extra` 指定。`--batch-size 2` 表示每批最多两包。
+
+- **交给 Gemini**　按[受限桌面流程](docs/REPO-OPERATIONS.md#a-受限-m6-桌面)执行 `prepare`，审核并批准生成的请求，让 Agent 提交。作业进入 `COLLECT` 后执行 `collect`，全部批次完成再查看 `report`。
+- **独立文件交付**　按[导出与导入流程](docs/REPO-OPERATIONS.md#b-独立文件交付)执行 `export`，取得审阅结果后用 `import-result` 核验。候选补丁由人审核，工具不会自动写回源仓库。
+
+[真机对照](docs/LARGE-REPOSITORIES.md#g7-多文件真机对照)中，逐文件、2 包、4 包各 9 轮读写均通过，2 包的首轮和追问中位耗时最低。原组 27 轮中有 3 轮需要人工恢复。样本为每轮 8 个合成文件、共 60,000 字节，未观察到本地连接器自然断连。
+
+## 离线试跑
+
+这一步可选。用一个新建的模拟项目试跑两轮，不需要 Gemini 账号、文件夹授权或 Antigravity。
 
 ```powershell
+$py = (Resolve-Path .venv\Scripts\python.exe).Path
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$env:PYTHONUTF8 = "1"
-$demo = Join-Path $PWD (".lab\demo-" + [guid]::NewGuid().ToString("N"))
-$project = (New-Item -ItemType Directory -Path (Join-Path $demo "项目 A")).FullName
-$state = Join-Path $demo "state"
-$opts = @("-B", "-m", "geminidock_silent.admin", "--home", $state)
-& $py @opts init --profile pilot --project $project
-Set-Content -LiteralPath (Join-Path $project "输入.txt") -Value "synthetic" -Encoding utf8
-```
+$env:PYTHONUTF8 = '1'
+$demo = Join-Path $PWD ('.lab\demo-' + [guid]::NewGuid().ToString('N'))
+$project = (New-Item -ItemType Directory -Path "$demo\project").FullName
+$state = Join-Path $demo 'state'
+$cli = @('-B','-I','-X','utf8','-m','geminidock_silent.admin','--home',$state)
+& $py @cli init --profile demo --project $project
 
-`init` 仅用于新库。后续用 `register --profile pilot --project <另一个绝对路径>` 追加项目。一个状态库可有多个 profile，工具调用方只能查询其启动配置允许的项目。目录不可嵌套或重复授权，私有状态目录应与项目目录分开。所有演示都显式传 `--home`，省略时使用当前用户的 `%LOCALAPPDATA%\GeminiDockSilent`。
-
-### 2. 提交、等待、追问
-
-```powershell
 $first = @{
-    request_id = "demo-2026-01"
+    request_id = 'demo-first-001'
     dir = $project
-    brief_text = "验证文件与回执两个通道"
-    inputs = @("输入.txt")
-    outputs = @(@{path="output.json"; kind="json"; required_keys=@("id")})
+    brief_text = '生成一份模拟结果'
+    outputs = @(@{path='answer.json'; kind='json'; required_keys=@('id')})
     background = $false
 }
-$a = $first | ConvertTo-Json -Depth 6 | & $py @opts call --profile pilot dispatch - | ConvertFrom-Json
-$a
-& $py @opts inspect $a.task_id
-@{request_id=$first.request_id} | ConvertTo-Json | & $py @opts call --profile pilot status -
-
-if ($a.can_followup) {
-    $next = @{
-        request_id = "demo-2026-02"
-        dir = $project
-        conv_id = $a.conv_id
-        parent_task_id = $a.task_id
-        text = "同会话追加一轮"
-        background = $false
-    }
-    $next | ConvertTo-Json | & $py @opts call --profile pilot followup -
-}
-& $py @opts doctor
+$first | ConvertTo-Json -Depth 6 | & $py @cli call --profile demo dispatch -
+$query = @{request_id=$first.request_id} | ConvertTo-Json
+$result = $query | & $py @cli call --profile demo status - | ConvertFrom-Json
+$result | Select-Object mode,status,task_id,conv_id,can_followup,result_path
 ```
 
-默认 `background=true`，受理提交后返回任务编号。例子用 `false` 最多等 30 秒。若仍为 `running`，按 `poll_after_ms` 查 `status`，用查询到的最新结果决定能否追问。重放同一个 `$first` 会返回原任务。调用方必须在首次请求前持久保存 `request_id`，整个业务意图内复用该键。状态读取不唤醒执行器。
-
-### 3. MCP 入口
+看到 `status=done` 后可用 `Get-Content -LiteralPath $result.result_path` 查看报告。若仍是 `running`，稍后重跑上面最后两行查询。确认 `can_followup=True` 后再追问。
 
 ```powershell
-# 任选一种作为 stdio 宿主的启动命令，每个参数单独传入
-& $py -I -B -X utf8 tools\run_mcp.py --probe
-& $py -I -B -X utf8 tools\run_mcp.py --profile pilot --home $state
+if (-not $result.can_followup) { throw '请先核对首轮状态' }
+@{
+    request_id = 'demo-next-001'
+    dir = $project
+    conv_id = $result.conv_id
+    parent_task_id = $result.task_id
+    text = '继续上一轮模拟任务'
+    background = $false
+} | ConvertTo-Json | & $py @cli call --profile demo followup -
 ```
 
-启动器不依赖工作目录，接入宿主时把解释器、脚本和状态目录换成绝对路径。`--probe` 只返回固定状态，拒绝写调用。`--profile` 模式只连接已登记的模拟库。启动时可唤醒未完成任务，随后只在新受理时通知独立进程。标准输出只写 MCP 协议。
+模拟产物在 `$state\spool\<task_id>\published\`。`gd-silent` 和 `gd-silent-mcp --profile` 都只使用模拟库。
 
-| 工具 | 契约 |
-|---|---|
-| `dispatch` | 必填 `request_id, dir, brief_text`。新任务占用新会话，送达后再绑定模拟原生地址 |
-| `followup` | 必填 `request_id, dir, conv_id, parent_task_id, text`。只接受该会话当前最后成功的父轮 |
-| `status` | 单查用 `task_id` 或 `request_id`。无参数列活跃及阻塞任务。`all=true` 可分页查历史，`limit` 默认 20，最大 100，`offset` 默认 0。列表不含正文 |
+## 常见问题
 
-写请求支持 `inputs`、`outputs`、`background`、`wait_seconds`（1–120 秒）、`timeout_min`（1–120 分钟，默认 15）及兼容别名 `timeout`。排队到首次提交上限 120 秒。业务键为 8–128 个字母、数字、点、短横线或下划线。完整模拟提示最长 8,000 字符。输出格式支持 `json`、`text`、`markdown`。输入和输出均采用相对路径，每类最多 20 项、单文件 10 MiB、每类合计 50 MiB。模拟器只读取项目中显式声明的输入，输入副本、输出和交付报告都在 `<home>\spool\<task_id>`。请使用合成数据。
+| 现象 | 处理方式 |
+| --- | --- |
+| 工具未出现，或者返回 `probe` / `simulation` | 核对打开的是 `$dock.workspace`，执行 `.\scripts\setup-agent.ps1 -Action Doctor`，重新加载工作区后再调用 `status({})` |
+| `MOUNT_NOT_CONNECTED` / `CONTROL_DIRECTORY_EXPOSED` | 确认 `-Mount` 是设置中直接授权的完整目录，控制目录不在任何授权根下 |
+| `INSTALLATION_MISMATCH` / `LAYOUT_CHANGED` | 检查宿主、挂载、源码和虚拟环境路径。不要直接改配置文件，切换宿主需先回滚 |
+| `ACCOUNT_UNVERIFIED` / `HANDOFF_REQUIRED` | 检查当前账号、侧栏历史链接和完整挂载路径。首次交接应为空白新对话，未选目录。已有任务保留原会话、挂载和草稿 |
+| `USER_TAKEOVER` / `DESKTOP_UNAVAILABLE` | 恢复远程连接和解锁状态，让 Gemini 保持非最小化后台。核对原任务后按[恢复步骤](docs/M6-OPERATIONS.md#应急处置和回滚)处理 |
+| `REQUEST_NOT_APPROVED` / `WITNESS_OFFLINE` | 先查原键。检查观察器、批准有效期、参数和输入摘要。新观察期需重新审核原请求 |
+| `running` 持续很久、`blocked`、`UNKNOWN` 或宿主断开 | 保留 `task_id`、`stage`、`delivery` 和 `reason_code`，只查原任务。不要清空草稿、删除状态库或换键重发 |
+| 显示已连接却读不到文件 | 检查 `file_evidence`、输入副本与实际产物，按[连接器诊断](docs/REPO-OPERATIONS.md#四诊断连接器)核对日志。只看到已连接或回复成功不足以确认读写成功 |
 
-## 可靠性边界
+## 停用与回滚
 
-- [受理](src/geminidock_silent/queue.py) 以请求键和请求摘要裁决重放。换行统一为 LF，保留缩进和空白。等待参数不参与摘要。业务时限参与请求摘要，不参与跨键意图摘要。新键遇到相同未决意图或 24 小时内的相同意图返回 `POSSIBLE_DUPLICATE`。不同措辞的语义相似请求无法可靠识别。
-- [持久化](src/geminidock_silent/db.py) 用建库迁移 v1、短事务、唯一约束和状态检查保护提交。绑定、占用、请求和队列同事务提交。[执行器](src/geminidock_silent/worker.py) 用每个模拟状态目录独立的 Windows 命名互斥体串行执行，先恢复未决任务再按队列序号推进。代次、执行实例、版本和会话占用共同防止陈旧写入。心跳超时不授予接管权限。
-- [提交](src/geminidock_silent/delivery.py) 先写入永久 `send_intents` 和 `FENCED / UNKNOWN`。只有成功提交该事务的当前调用栈，在再次通过检查后可调用一次模拟发送。后续 [恢复](src/geminidock_silent/recovery.py) 只检查证据与本地交付。已记账但调用前崩溃可能导致零次发送。这是本版本主动接受的可用性代价。
-- [回执](src/geminidock_silent/receipts.py) 要求账号、挂载、地址、轮次及唯一完整的用户消息一致。草稿清空且开始生成或出现随后助手消息才能确认送达。助手成功末行、两次稳定观察、空闲及 [文件核验](src/geminidock_silent/workspace.py) 齐备后才可成功。文件提前到达可处于 `VERIFIED + UNKNOWN`。本地快照和报告可幂等补登记，冲突保留。
-- 状态库、模拟页面和文件包含明文。不能删除状态库来解除阻塞。不要在多份独立库中重放同一任务。现阶段没有跨库去重、凭据管理或生产文件系统隔离保证。
+紧急停止新写入用 `.\scripts\setup-agent.ps1 -Action Pause`。暂停及撤销批准都无法撤回已经发出的消息。故障恢复见[应急处置](docs/M6-OPERATIONS.md#应急处置和回滚)。
 
-## 异常处置
+正常结束时先确认没有在途任务或未知送达，且 `Doctor` 显示 `worker=False`。在原窗口依次执行。若只想保留注册供下次使用，执行完 `End` 即可。
 
-以下为本机命令，均接在 `& $py @opts` 后。MCP 不提供任何管理操作。
+```powershell
+.\scripts\setup-agent.ps1 -Action Revoke
+# 仅当观察器仍在运行时，使用 start 行中的 token
+.\scripts\setup-agent.ps1 -Action End -Token (Read-Host '观察器 token')
+# 移除真实工作区注册
+.\scripts\setup-agent.ps1 -Action Rollback
+```
 
-| 情形 | 建议操作 |
-|---|---|
-| 调用超时或响应丢失 | 用同键 `status` 找回并查看 `inspect <task_id>`。未决时不更换键。已受理但唤醒失败时可执行 `drain` |
-| 主动阻止新写入 | `pause` 锁存暂停。`doctor` 查询数据库版本、完整性与执行器状态。`unpause` 要求模拟页面安全空闲且无未决现场，之后执行 `drain` |
-| 已记账或可能手动提交 | `reconcile <task_id>` 只读复核页面与文件。`resume <task_id>` 对已记账任务同样只对账。人工复核观察窗口约 2 秒，迟到证据可再次检查 |
-| 未提交的已核验草稿 | 只有 `DRAFT_INTERRUPTED`、无发送记录、无手发证据、未过期、页面和全文一致时允许 `resume <task_id> --confirm-unsent`。不会重填草稿 |
-| 无法判清归属 | `abandon <task_id> --reason "已人工核对"` 终止本机等待并隔离会话，保留证据。安全确认后单独解除暂停 |
-| 明确重新受理 | 仅对已完成且空闲的首轮，或在准备页面前已确认未发的失败任务，使用 `permit-repeat <旧任务ID> <新请求键>`。120 秒内可按相同意图提交一次，原请求键仍指向原任务。未决任务永不放行 |
-| 库忙、损坏、版本不符或磁盘满 | 停止新写入，保留原库和私有快照，修复存储后重启前端，优先对账。不得自动建空库继续运行 |
+只读探针独立回滚，执行 `.\scripts\setup-agent.ps1 -Probe -Action Rollback`。`exact=True` 表示恢复原配置字节或原先无文件的状态。回滚会保留其他服务、会话、任务记录、文件和 Gemini 文件夹授权。不要分享含明文请求和配置备份的控制目录。
 
 ## 回归验证
 
-`tools/` 只保留 [Antigravity 工作区启动器](tools/run_host.py) 和 [模拟及探针启动器](tools/run_mcp.py)。[功能测试目录](tests/functional/)存放独立运行的协议探针、真机剧本、故障注入与离线审计。日常 pytest 不自动启动真机剧本。M6 续测请按[操作手册](docs/M6-OPERATIONS.md)核对现场。
+本版 467 项离线回归通过。`tests/` 由 Git 忽略，本机另存 `tests/geminidock-silent-0.7.0-windows-setup-tests.zip`，含测试源码、JUnit 报告和文件摘要。复测时使用同版源码及脚本，参考[解释器与临时目录配置](docs/LARGE-REPOSITORIES.md#九复现和上线前检查)。历史测试包对应当时的检出版本。
 
-```powershell
-$py = 'D:/Win11/Software/Lang/miniconda/envs/audio/python'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-New-Item -ItemType Directory -Force -Path tests\.runs | Out-Null
-$base = Join-Path $PWD ("tests\.runs\pt-" + [guid]::NewGuid().ToString("N"))
-& $py -m pytest -q -rs -p no:cacheprovider --basetemp $base
+`tests/functional/install_windows.ps1 -WheelDir <本机依赖包目录>` 在独立目录创建虚拟环境并逐一验证四种探针配置。安装自检和日常 pytest 不会向 Gemini 派发真机任务。
 
-# 可选，需本地 Antigravity SDK
-& $py -I -B -X utf8 tests\functional\antigravity_probe.py
-```
-
-本机测试解释器遵循 [AGENTS.md](AGENTS.md)。stdio 子进程要求 [项目指定的 MCP 版本](pyproject.toml)。若测试解释器使用其他版本，可将 `$env:GDS_TEST_MCP_PYTHON` 设为已安装项目依赖的隔离环境解释器绝对路径。该变量只用于 pytest 的模拟 MCP 客户端和回环探针。探针优先使用 `.lab\host` 的 SDK，工作文件写入 `tests\.runs`。受限沙箱可能无法创建硬链接或目录联接，须检查 `-rs` 输出。历史验证口径见[验证记录](docs/VERIFICATION.md)。
+| 延伸阅读 | 内容 |
+| --- | --- |
+| [接入与回退](docs/M6-OPERATIONS.md) · [Agent 操作规则](docs/ANTIGRAVITY.md) | 已有工作区续用、批准、暂停、对账和回滚 |
+| [多文件操作手册](docs/REPO-OPERATIONS.md) · [技术方案与实测](docs/LARGE-REPOSITORIES.md) | 选取、分包、补充上下文和断连恢复 |
+| [Windows 真机验收](docs/M6-WINDOWS.md) · [历史验证](docs/VERIFICATION.md) | 版本、限制、回归与证据复核 |
+| [单轮试验](docs/M3-WINDOWS.md) · [多会话维护](docs/M4-WINDOWS.md) · [宿主断连测试](docs/M5-WINDOWS.md) | 早期版本的实验步骤和已知限制 |

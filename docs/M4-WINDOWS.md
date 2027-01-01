@@ -34,16 +34,16 @@ A 和 B 分别对应 `A\project`、`B\project`，原生路由摘要为 `1992f58f
 
 ### 受理、定位、提交
 
-- [服务与运行入口](../src/geminidock_silent/sessions.py)支持命令行和工作区宿主。M4 的 SQLite application_id 为 `0x47445334`。模拟、M3、M4 使用独立数据库类型，交叉打开将报 `BACKEND_MISMATCH`。M3 与 M4 使用同一个 Windows 实机互斥体。多个会话按队列串行占用同一个窗口。
-- [请求与会话预留](../src/geminidock_silent/queue.py)先裁决同键重放，然后在短事务中校验项目、账号、绑定、当前占用和父轮。使用版本条件更新占用。后台执行器与 stdio 管道解耦。前端重新启动时可唤醒未暂停的未决任务。`status` 本身不操作桌面。
-- [页面适配器](../src/geminidock_silent/win/managed.py)用侧栏原生链接与本机 `connected_folders.json` 交叉识别账号，先核查可离开的来源页。追问仅使用唯一可用的原生路由链接，忽略显示标题，不猜测近似地址。目标未加载、地址冲突、目录不符和身份不确定均不发送。新会话从空白页开始，提交后要求独立的新地址、目标账号下的挂载记录与完整用户消息。
-- [历史投影](../src/geminidock_silent/history.py)依据数据库父链逐轮核对用户、复制提示、助手区、完整提示文本、回复和末行随机标记。历史截断或人工插入时拒绝推进。只把本轮的消息交给[回执判定](../src/geminidock_silent/receipts.py)。M4 仅支持经验证的单行短提示和两行纯文本回复，组合后的提示上限 1,600 字符，UI 结构或语言变化可能触发保守拒绝。
-- [唯一发送点](../src/geminidock_silent/delivery.py)在填入前、填入后、记账前后再次检查受管页面、输入、监测及租约。发送前先持久化 `FENCED / UNKNOWN` 和永久 `send_intents`。重启后没有提交资格，仅可观察和对账。这个约束保障同一健康状态库内每个任务至多发起一次发送调用，不能保证服务端恰好处理一次。
+- [服务与运行入口](../src/sessions.py)支持命令行和工作区宿主。M4 的 SQLite application_id 为 `0x47445334`。模拟、M3、M4 使用独立数据库类型，交叉打开将报 `BACKEND_MISMATCH`。M3 与 M4 使用同一个 Windows 实机互斥体。多个会话按队列串行占用同一个窗口。
+- [请求与会话预留](../src/queue.py)先裁决同键重放，然后在短事务中校验项目、账号、绑定、当前占用和父轮。使用版本条件更新占用。后台执行器与 stdio 管道解耦。前端重新启动时可唤醒未暂停的未决任务。`status` 本身不操作桌面。
+- [页面适配器](../src/win/managed.py)用侧栏原生链接与本机 `connected_folders.json` 交叉识别账号，先核查可离开的来源页。追问仅使用唯一可用的原生路由链接，忽略显示标题，不猜测近似地址。目标未加载、地址冲突、目录不符和身份不确定均不发送。新会话从空白页开始，提交后要求独立的新地址、目标账号下的挂载记录与完整用户消息。
+- [历史投影](../src/history.py)依据数据库父链逐轮核对用户、复制提示、助手区、完整提示文本、回复和末行随机标记。历史截断或人工插入时拒绝推进。只把本轮的消息交给[回执判定](../src/receipts.py)。M4 仅支持经验证的单行短提示和两行纯文本回复，组合后的提示上限 1,600 字符，UI 结构或语言变化可能触发保守拒绝。
+- [唯一发送点](../src/delivery.py)在填入前、填入后、记账前后再次检查受管页面、输入、监测及租约。发送前先持久化 `FENCED / UNKNOWN` 和永久 `send_intents`。重启后没有提交资格，仅可观察和对账。这个约束保障同一健康状态库内每个任务至多发起一次发送调用，不能保证服务端恰好处理一次。
 - 保留 M3 的 MTA、`AutoSetFocus=False`、可见性及接管保护。完全遮挡时本次显式选择 `--refresh bounded`，使用有时间上限、无激活的 DWM 缩略图帮助刷新。观察控件失效时可在原等待期限内重新读取，任何 UI 写动作都不因超时自动重做。
 
 ### 文件与结果
 
-[文件适配器](../src/geminidock_silent/managed.py)按路径和目录身份识别项目。每个任务有独占的 `gemini-work/<task_id>/in` 输入副本和 `out` 输出目录。追问可用 `.gemini-task/<祖先任务 ID>/files/<文件名>` 声明同一会话的历史产物。先核对归属、已发布字节和哈希，再复制到新一轮的输入目录。拒绝直接引用可变的 `gemini-work`。文件上限和链接防护沿用[公共工作区实现](../src/geminidock_silent/workspace.py)。
+[文件适配器](../src/managed.py)按路径和目录身份识别项目。每个任务有独占的 `gemini-work/<task_id>/in` 输入副本和 `out` 输出目录。追问可用 `.gemini-task/<祖先任务 ID>/files/<文件名>` 声明同一会话的历史产物。先核对归属、已发布字节和哈希，再复制到新一轮的输入目录。拒绝直接引用可变的 `gemini-work`。文件上限和链接防护沿用[公共工作区实现](../src/workspace.py)。
 
 输出要经过两次相隔至少 1 秒的稳定读取，满足类型和声明字段，且本轮回复稳定、送达确认后才发布。`.gemini-task/<task_id>/` 下依次写入 `files`、`manifest.json` 和宿主生成的 `result.md`。清单含交付版本、项目、会话、父轮、提示摘要、输入和结果摘要。只有宿主在报告末行加 `DONE`。发布中断可以只从本机核验并补齐，后续单查发现内容变更返回 `ARTIFACT_CHANGED`。通用服务校验结构与来源，本次业务值由独立脚本另行核验。真机文件样本仅覆盖 JSON。
 
@@ -54,13 +54,13 @@ A 和 B 分别对应 `A\project`、`B\project`，原生路由摘要为 `1992f58f
 **下列命令会真实发送。** 逐步检查后继续。遇到暂停先查最后的任务和日志。A2 接管和 A3 读取异常是原试验中的事件，无需刻意触发。
 
 ```powershell
-$env:PYTHONPATH = (Resolve-Path src).Path
+$env:PYTHONPATH = $PWD.Path
 $env:PYTHONUTF8 = '1'
 $mount = (Resolve-Path 'D:\已授权合成根').Path
 $trial = Join-Path $mount ('gd-m4-' + [guid]::NewGuid().ToString('N'))
 $a = (New-Item -ItemType Directory -Path "$trial\A\project").FullName
 $b = (New-Item -ItemType Directory -Path "$trial\B\project").FullName
-$cmd = @('-B', '-P', '-X', 'utf8', '-m', 'geminidock_silent.sessions')
+$cmd = @('-B', '-P', '-X', 'utf8', '-m', 'src.sessions')
 & $py @cmd init $trial --project $a --project $b
 & $py -B -P tests\functional\m4_trial.py $trial prepare
 & $py -B -P tests\functional\m4_trial.py $trial A1
@@ -77,7 +77,7 @@ A4 完成后，在当前 A 会话由真人发一次「只回复 MANUAL-47Q，不
 
 ## MCP 与本机维护
 
-仅 M4 的普通 MCP 客户端使用 `& $py @cmd serve $trial --refresh bounded`。首次从空白页交接时加 `--handoff`，后续从已验证受管页接续。`dispatch`、`followup`、`status` 使用[公共请求结构](../src/geminidock_silent/contracts.py)。M5、M6 使用已注册工作区的启动参数。本机管理操作不暴露为 MCP 工具。表中 `@cmd` 对应 M6 手册的 `@sessions`。M6 恢复写入仍需当前安装、观察期和原请求批准。
+仅 M4 的普通 MCP 客户端使用 `& $py @cmd serve $trial --refresh bounded`。首次从空白页交接时加 `--handoff`，后续从已验证受管页接续。`dispatch`、`followup`、`status` 使用[公共请求结构](../src/contracts.py)。M5、M6 使用已注册工作区的启动参数。本机管理操作不暴露为 MCP 工具。表中 `@cmd` 对应 M6 手册的 `@sessions`。M6 恢复写入仍需当前安装、观察期和原请求批准。
 
 | 子命令，放在 `@cmd` 之后 | 处理范围 |
 |---|---|

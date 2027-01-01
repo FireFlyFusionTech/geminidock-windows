@@ -42,17 +42,17 @@
 
 ## 实现与适用范围
 
-- [窗口识别](../src/geminidock_silent/win/native.py)和[独立监测](../src/geminidock_silent/win/monitor.py)检查窗口归属、可见性、弹窗、输入状态及前台变化。[UIA](../src/geminidock_silent/win/uia.py)使用 MTA，关闭并读回 `AutoSetFocus`，用历史链接和挂载登记交叉核验账号。
-- [公共桌面操作](../src/geminidock_silent/win/desktop.py)在写入前后复核页面及监测状态。[M3 适配器](../tests/functional/m3_desktop.py)和[单轮解析器](../tests/functional/m3_policy.py)只处理固定合成剧本。模拟接管只在测试观察进程内生效。
-- 本次窗口可见、非最小化且完全遮挡，所有常规任务都使用[限时 DWM 预览](../src/geminidock_silent/win/refresh.py)。第 3 轮后调整了瞬时空前台句柄的处理，随后 7 轮均首次完成。未验证关闭预览时的成功率、部分遮挡、不同 DPI、输入法切换或资源开销。
+- [窗口识别](../src/win/native.py)和[独立监测](../src/win/monitor.py)检查窗口归属、可见性、弹窗、输入状态及前台变化。[UIA](../src/win/uia.py)使用 MTA，关闭并读回 `AutoSetFocus`，用历史链接和挂载登记交叉核验账号。
+- [公共桌面操作](../src/win/desktop.py)在写入前后复核页面及监测状态。[M3 适配器](../tests/functional/m3_desktop.py)和[单轮解析器](../tests/functional/m3_policy.py)只处理固定合成剧本。模拟接管只在测试观察进程内生效。
+- 本次窗口可见、非最小化且完全遮挡，所有常规任务都使用[限时 DWM 预览](../src/win/refresh.py)。第 3 轮后调整了瞬时空前台句柄的处理，随后 7 轮均首次完成。未验证关闭预览时的成功率、部分遮挡、不同 DPI、输入法切换或资源开销。
 
 ## 新建独立试验
 
-完整源码检出或可编辑安装可使用 [m3_pilot.py](../tests/functional/m3_pilot.py)、`gd-silent-pilot` 或 `-m geminidock_silent.pilot`。需安装 Windows 依赖，本机已有 `.lab\m3-deps` 时可使用下列命令。M3 的状态与交换目录均在挂载下，只选预先授权的专用合成数据根。M6 使用[独立控制区](M6-OPERATIONS.md)。
+完整源码检出或可编辑安装可使用 [m3_pilot.py](../tests/functional/m3_pilot.py)、`gd-silent-pilot` 或 `-m src.pilot`。需安装 Windows 依赖，本机已有 `.lab\m3-deps` 时可使用下列命令。M3 的状态与交换目录均在挂载下，只选预先授权的专用合成数据根。M6 使用[独立控制区](M6-OPERATIONS.md)。
 
 ```powershell
 $py = 'D:/Win11/Software/Lang/miniconda/envs/audio/python'
-$env:PYTHONPATH = (Resolve-Path src).Path + ";" + (Resolve-Path .lab\m3-deps).Path
+$env:PYTHONPATH = $PWD.Path + ";" + (Resolve-Path .lab\m3-deps).Path
 $mount = (Resolve-Path 'D:\已授权合成根').Path
 $lab = "gd-m3-" + [guid]::NewGuid().ToString("N").Substring(0,12)
 $opts = @("-B","-P","-X","utf8","tests\functional\m3_pilot.py")

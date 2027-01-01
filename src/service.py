@@ -16,7 +16,7 @@ def spawn(db):
     source = Path(__file__).resolve().parents[1]
     script = (
         "import sys;sys.path.insert(0,sys.argv.pop(1));"
-        "from geminidock_silent.worker import main;main()"
+        f"from {__package__}.worker import main;main()"
     )
     return subprocess.Popen(
         [sys.executable, "-I", "-B", "-X", "utf8", "-c", script, str(source), str(db.home)],
@@ -56,8 +56,8 @@ class Service:
         except OSError:
             return False
 
-    def submit(self, args):
-        task_id, created = self.queue.accept(args)
+    def submit(self, args, *, approved_inputs=None):
+        task_id, created = self.queue.accept(args, approved_inputs=approved_inputs)
         snapshot = self.queue.status(Status(task_id=task_id))
         if created and not self.notify():
             snapshot["warning"] = "WORKER_WAKE_FAILED"

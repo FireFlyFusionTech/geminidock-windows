@@ -91,6 +91,8 @@ def check_intent(c, key, intent_hash, now):
 
 class Queue:
     def build_prompt(self, project, body, marker, task_id, fingerprints):
+        if "bundle" in body:
+            raise DockError("M6_REQUIRED")
         return prepare_prompt(body, marker)
 
     def __init__(self, db, profile):
@@ -99,7 +101,7 @@ class Queue:
             if not c.execute("SELECT 1 FROM projects WHERE profile=?", (profile,)).fetchone():
                 raise DockError("UNKNOWN_PROFILE")
 
-    def accept(self, args):
+    def accept(self, args, *, approved_inputs=None):
         path = local_dir(args.dir)
         key = args.request_id
         with self.db.tx() as c:
@@ -118,6 +120,9 @@ class Queue:
             check_intent(c, key, intent_hash, self.db.clock())
         marker = secrets.token_hex(16)
         fingerprints = inputs(project, body)
+        # Compare the bytes actually being admitted, after the prior-key lookup.
+        if approved_inputs is not None and digest(fingerprints) != approved_inputs:
+            raise DockError("APPROVED_INPUT_CHANGED")
         task_id = uid("t_")
         prompt = self.build_prompt(project, body, marker, task_id, fingerprints)
         with self.db.tx(write=True) as c:
@@ -128,6 +133,8 @@ class Queue:
             prior = check_intent(c, key, intent_hash, now)
             if c.execute("SELECT pause FROM worker_state").fetchone()[0]:
                 raise DockError("QUEUE_PAUSED", next_action="REVIEW")
+            if self.db.mode == "sessions":
+                self.db.require_slot(c, key)
             conv = reserve(c, project, body, task_id)
             c.execute(
                 """INSERT INTO tasks(task_id,conv_id,parent,marker,body,prompt,prompt_hash,

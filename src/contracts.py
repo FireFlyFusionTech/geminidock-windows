@@ -61,11 +61,17 @@ class Output(Strict):
         return self
 
 
+class Bundle(Strict):
+    sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    mode: Literal["review", "patch"]
+
+
 class Write(Strict):
     request_id: Key
     dir: Name
     inputs: list[Name] = Field(default_factory=list, max_length=20)
     outputs: list[Output] = Field(default_factory=list, max_length=20)
+    bundle: Bundle | None = None
     background: bool = True
     wait_seconds: float = Field(default=30, ge=1, le=120)
     timeout_min: Minutes | None = None
@@ -78,6 +84,7 @@ class Write(Strict):
         if self.timeout and self.timeout_min and self.timeout != self.timeout_min:
             raise DockError("CONFLICTING_TIMEOUT")
         request = self.model_dump(
+            exclude_none=True,
             exclude={
                 "request_id",
                 "background",
@@ -87,7 +94,7 @@ class Write(Strict):
                 "dir",
                 "brief_text",
                 "text",
-            }
+            },
         )
         request.update(
             project=project,

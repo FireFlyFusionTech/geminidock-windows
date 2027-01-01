@@ -3,16 +3,23 @@
 import json
 from pathlib import Path
 
+from . import proof
+from .connector import file_evidence
 from .contracts import DockError, digest, encode
 from .db import Database, identity
 from .queue import Queue, fetch
 from .workspace import Artifacts, guarded, read_file, sha
+
+PROMPT_LIMIT = 1600
 
 
 class SessionFiles(Artifacts):
     def __init__(self, home, t):
         super().__init__(home, t["task_id"])
         self.t = t
+        self.bundle = json.loads(t["body"]).get("bundle") if "body" in t.keys() else None
+        self.proof_error = None
+        self.checked_result = None
         self.project = Path(t["path"])
         self.prefix = "gemini-work/" + t["task_id"]
         self.public = ".gemini-task/" + t["task_id"]
@@ -45,16 +52,50 @@ class SessionFiles(Artifacts):
         self.verify_copy()
 
     def verify_copy(self):
+        packets = []
         for rel, expected in json.loads(self.t["inputs"]).items():
             try:
-                actual = read_file(guarded(self.input_dir, rel))[1][-1]
+                data, sig = read_file(guarded(self.input_dir, rel))
             except FileNotFoundError:
                 raise DockError("INPUT_CHANGED") from None
-            if actual != expected:
+            if sig[-1] != expected:
                 raise DockError("INPUT_CHANGED")
+            if self.bundle:
+                packets.append(data)
+        self.packets = packets
+
+    def verify_proof(self, data):
+        # The input copies have been re-read and pinned in read() for this observation.
+        checksum = sha(data)
+        if self.checked_result != checksum:
+            proof.contract(json.loads(self.t["body"]), json.loads(self.t["inputs"]))
+            proof.validate(data, self.packets, self.bundle["mode"], self.root)
+            self.checked_result = checksum
+
+    def valid_output(self, data, item):
+        if not self.bundle:
+            return super().valid_output(data, item)
+        self.proof_error = None
+        try:
+            self.verify_proof(data)
+            return True
+        except DockError as exc:
+            self.proof_error = exc.code
+            return False
+
+    def verify_source(self, files):
+        batch = super().verify_source(files)
+        if self.bundle:
+            if len(files) != 1 or files[0]["path"] != proof.RESULT:
+                raise DockError("INVALID_BUNDLE")
+            self.verify_proof(batch[0][0])
+        return batch
 
     def read(self, specs):
         self.verify_paths()
+        # Poll for the entire output set before hashing potentially large input copies.
+        for item in specs:
+            guarded(self.out, item["path"]).lstat()
         self.verify_copy()
         return super().read(specs)
 
@@ -82,6 +123,18 @@ class SessionDB(Database):
     application_id = 0x47445334
     mode = "sessions"
     layout = None
+
+    def require_slot(self, c, key):
+        if not self.layout:
+            return
+        row = c.execute(
+            """SELECT task_id FROM tasks JOIN requests USING(task_id)
+          WHERE stage NOT IN ('COMPLETED','FAILED','ABANDONED') AND request_id<>?
+          ORDER BY seq LIMIT 1""",
+            (key,),
+        ).fetchone()
+        if row:
+            raise DockError("QUEUE_BUSY", task_id=row[0])
 
     @property
     def mount(self):
@@ -136,10 +189,16 @@ class SessionDB(Database):
 
 
 class SessionQueue(Queue):
-    def accept(self, args):
+    def describe(self, r, detail):
+        result = super().describe(r, detail)
+        if detail:
+            result["file_evidence"] = file_evidence(r)
+        return result
+
+    def accept(self, args, *, approved_inputs=None):
         if self.db.layout:
             self.db.layout.project(args.dir)
-        return super().accept(args)
+        return super().accept(args, approved_inputs=approved_inputs)
 
     def check_references(self, body, fingerprints):
         history = None
@@ -169,6 +228,10 @@ class SessionQueue(Queue):
                 raise DockError("ARTIFACT_CHANGED") from None
 
     def build_prompt(self, project, body, marker, task_id, fingerprints):
+        if "bundle" in body:
+            if not self.db.layout:
+                raise DockError("M6_REQUIRED")
+            proof.contract(body, fingerprints)
         self.check_references(body, fingerprints)
         mount = self.db.mount
         p = Path(project["path"])
@@ -198,10 +261,12 @@ class SessionQueue(Queue):
             )
         else:
             scope = "仅使用本会话上下文，不使用工具，不访问文件或网络。"
+        if "bundle" in body:
+            scope += proof.instructions(body["bundle"]["mode"])
         prompt = (
             scope + body["text"] + " 聊天最后只回复两行纯文本，第一行写简短结果，"
             f"第二行写 GD_OK {marker}。失败则第一行写原因，第二行写 GD_ERROR {marker}。不要使用 Markdown。"
         )
-        if "\n" in prompt or "\r" in prompt or len(prompt) > 1600:
+        if "\n" in prompt or "\r" in prompt or "\u200b" in prompt or len(prompt) > PROMPT_LIMIT:
             raise DockError("UNSUPPORTED_PROMPT")
         return prompt

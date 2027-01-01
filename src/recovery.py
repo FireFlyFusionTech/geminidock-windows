@@ -79,6 +79,8 @@ def reconcile(run, ui, hook, sleep, *, restart=False, manual=False):
             if failed:
                 run.move("FAILED", reason="GEMINI_ERROR", answer=answer)
                 return
+            if state == "INVALID" and getattr(files, "proof_error", None):
+                raise DockError(files.proof_error)
             if state in ("VERIFIED", "NOT_REQUIRED"):
                 files.verify_source(manifest)
                 run.move("FINALIZING", answer=answer, manifest=encode(manifest))

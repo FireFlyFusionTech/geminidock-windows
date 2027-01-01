@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "geminidock-silent"
-version = "0.6.0"
+version = "0.7.0"
 description = "Windows task coordinator and workspace-scoped Antigravity MCP bridge for Gemini App"
 requires-python = ">=3.11"
 dependencies = ["mcp==2.3.0", "pydantic>=2.12,<3"]
@@ -20,13 +20,15 @@ gd-silent-mcp = "geminidock_silent.mcp_adapter:main"
 gd-silent-pilot = "geminidock_silent.pilot:main"
 gd-silent-sessions = "geminidock_silent.sessions:main"
 gd-silent-setup = "geminidock_silent.setup:main"
+gd-silent-repo = "geminidock_silent.repo:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+packages = ["geminidock_silent", "geminidock_silent.win"]
+package-dir = {geminidock_silent = "src"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
 addopts = "-ra"
 
 [tool.ruff]

@@ -1,6 +1,7 @@
 """Scoped admission and content-free RPC audit for the real Antigravity endpoint."""
 
 import os
+import re
 import time
 from uuid import uuid4
 
@@ -60,15 +61,19 @@ class HostService(SessionService):
                 raise DockError("WITNESS_OFFLINE")
             current(self.lab, expected=plan["witness"])
             self.queue.db.layout.project(args.dir)
+            if args.inputs:
+                frozen = plan.get("input_hash")
+                if not isinstance(frozen, str) or not re.fullmatch("[a-f0-9]{64}", frozen):
+                    raise DockError("REQUEST_NOT_APPROVED")
+                return frozen
 
     def submit(self, args):
         # Serialize admission with local approval changes and rollback. Never hold
         # this lock while waiting for Gemini or a synchronous tool response.
         with mutex(self.lab, 5000):
             self.validate()
-            if self.restricted:
-                self.check_approval(args)
-            return super().submit(args)
+            approved = self.check_approval(args) if self.restricted else None
+            return super().submit(args, approved_inputs=approved)
 
     async def call(self, args):
         tool = (

@@ -1,20 +1,24 @@
 # 离线核验与 M0–M2 验证记录
 
+0.7.0 的大仓库选取、分包、审批绑定、证据核对、跨进程恢复、离线交付及压力测试见[分阶段实施与验证](LARGE-REPOSITORIES.md#七实施与验证记录)。M6 的 A02、B02 单文件试验与 [G7 多文件真机对照](LARGE-REPOSITORIES.md#g7-多文件真机对照)使用不同的控制库和样本。
+
 ## 复核既有试验
 
 [当前回归命令与解释器要求](../README.md#回归验证)适用于源码检出。测试脚本位于 `tests/functional`，临时文件使用 `tests/.runs`。运行回归前确认本地保留了被 Git 忽略的 `tests` 目录。正式宿主无需从该目录加载测试模块。
 
-在项目根目录的 PowerShell 7 中运行下列命令。四个审计器读取各自的历史库、日志及产物，在标准输出生成脱敏 JSON。无需启动 Gemini、Antigravity 或重新注册 MCP。保留原始记录和下列证据快照，续测后按新增批次比对。
+在项目根目录的 PowerShell 7 中运行下列命令。各审计器读取相应的历史库、日志及产物，在标准输出生成脱敏 JSON。无需启动 Gemini、Antigravity 或重新注册 MCP。保留原始记录和下列证据快照，续测后按新增批次比对。
 
 ```powershell
 $py = 'D:/Win11/Software/Lang/miniconda/envs/audio/python'
-$env:PYTHONPATH = (Resolve-Path src).Path
+$env:PYTHONPATH = $PWD.Path
 $env:PYTHONUTF8 = '1'
 $m6 = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\experiments\gd-m6-20261231-1938'
 & $py -B -P -X utf8 tests\functional\audit_pilot.py (Resolve-Path -LiteralPath '..\gd-m3-20261231-pilot').Path
 & $py -B -P -X utf8 tests\functional\audit_m4.py (Resolve-Path -LiteralPath '..\gd-m4-20261231-pilot').Path
 & $py -B -P -X utf8 tests\functional\audit_m5.py (Resolve-Path -LiteralPath '..\gd-m5-20261231-pilot').Path
 & $py -B -P -X utf8 tests\functional\audit_m6.py $m6
+# 原试验已完成 A02、B02 且已回滚。复算两个单文件任务与中断时间线。
+& $py -B -P -X utf8 tests\functional\audit_m6_files.py $m6 --log "$env:LOCALAPPDATA\Gemini\connector.log"
 ```
 
 | 记录 | 核对重点 |
@@ -22,7 +26,70 @@ $m6 = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\experiments\gd-m6-20261231-1
 | [M3](M3-WINDOWS.md) · [逐案证据](m3-evidence.json) | 12 个请求、11 次发送，真人在编辑前接管的任务未发送 |
 | [M4](M4-WINDOWS.md) · [逐案证据](m4-evidence.json) | 8 轮完成，人工插入后 A5 被阻止，4 份文件正确 |
 | [M5](M5-WINDOWS.md) · [逐案证据](m5-evidence.json) | 8 个任务、7 次发送、3 次重放，B4 保留草稿 |
-| [M6](M6-WINDOWS.md) · [阶段快照](m6-evidence.json) | 截至 B01F 已完成 4 轮，3 轮静默证据完整。续测按[操作手册](M6-OPERATIONS.md)执行 |
+| [M6](M6-WINDOWS.md) · [六轮快照](m6-evidence.json) | 截至 B02 完成 6 轮，5 轮静默证据完整，2 份 JSON 通过业务核验。续测按[操作手册](M6-OPERATIONS.md)执行 |
+
+最后一条命令在常规 M6 审计基础上，复核原输入与工作副本、严格整数求和、文件内随机值、原始输出、私有快照、发布物和两层恢复计时。需要保留试验目录及原文件时间，启用 Python 断言。连接器日志可能轮转，复核时只按当时可见记录返回时间关联的计数。日志缺失不能推翻文件核验，也不能由文件倒推工具调用次数。每项指标的含义见[真机记录](LARGE-REPOSITORIES.md#a02b02-真机现场记录)。
+
+### G7 多文件对照复核
+
+**只查看脱敏数据**　在检出根运行以下 PowerShell 7 命令即可列出三类布局的首轮和追问统计，以及六次实际发生的中断。`r4b` 为独立补样，保留在中断表中。时间单位为秒。此方式只读取 JSON，无需现场目录、第三方依赖或 Gemini，不能代替原始文件核验。
+
+```powershell
+$summary = Get-Content -LiteralPath 'docs/g7-evidence.json' -Raw -Encoding utf8 | ConvertFrom-Json -Depth 64
+$groups = foreach ($n in 8,2,4) {
+    foreach ($phase in 'first','followup') {
+        $s = $summary.groups."$n/$phase"
+        [pscustomobject]@{
+            Inputs=$n
+            Phase=$phase
+            Read="$($s.read)/$($s.accepted)"
+            Published="$($s.written)/$($s.accepted)"
+            NoIntervention=$s.verified_without_manual_recovery
+            Silent=$s.silent
+            P50=$s.elapsed.median.ToString('F3')
+            P95=$s.elapsed.p95.ToString('F3')
+        }
+    }
+}
+$groups | Format-Table -AutoSize
+$all = $summary.tasks + $summary.supplement.tasks
+$all | Where-Object disconnected |
+    ForEach-Object {
+        [pscustomobject]@{
+            Series=$_.series
+            Turn=$_.turn
+            Recovered=$_.recovered
+            Status=$_.drop_to_status_s.ToString('F3')
+            Complete=$_.drop_to_finish_s.ToString('F3')
+            Readback=$_.drop_to_readback_s.ToString('F3')
+        }
+    } | Format-Table -AutoSize
+```
+
+**从原始记录重新验收**
+
+本机有原始私有库、合成 Git 工作树、交换根和输出副本时，在项目根运行下列只读命令。保留当时的目录位置及文件身份，无需重连本地文件夹。其他机器可直接查看[本批脱敏快照](g7-evidence.json)，或按[离线测试步骤](LARGE-REPOSITORIES.md#九复现和上线前检查)执行合成反例。测试压缩包依赖同版本完整源码检出（含 `tools/`），不包含现场数据库、授权文件或原始日志。
+
+```powershell
+$py = 'D:/Win11/Software/Lang/miniconda/envs/audio/python.exe'
+$env:PYTHONPATH = $PWD.Path
+$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:PYTHONUTF8 = '1'
+$g7 = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\experiments\gd-m6-g7-20270101-0851'
+$samples = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\tests\g7-20270101-0851'
+$log = Join-Path $env:LOCALAPPDATA 'Gemini\connector.log'
+$json = & $py -B -P -X utf8 tests\functional\audit_g7.py $g7 $samples --log $log --final
+if ($LASTEXITCODE -ne 0) { throw '保留现场，检查原始证据和目录身份' }
+$report = $json | ConvertFrom-Json -Depth 64
+$report.total
+$report.supplement.total
+($report.tasks + $report.supplement.tasks) | Select-Object series,turn,passed,pauses,flags,seconds,drop_to_status_s
+```
+
+[现场审计器](../tests/functional/audit_g7.py)默认报告包含未完结和失败的任务，建议在队列状态稳定时调用。`--final` 还会检查原定顺序、会话数、每轮验收记录、实际中断恢复和工作区回滚，并保留观察告警。本批中原组 27 轮、9 条独立会话、18 次原页追问，原定 6 次中断实际触发 5 次。另有一条独立补样会话，3 轮中触发 1 次中断。没有触发的原始记录不得替换成补样。
+
+- `tasks`、`groups`、`total`、`routes` 只含原组。`supplement.tasks` 和 `supplement.total` 仅为补样。`all_accepted`、`host`、`watches` 覆盖两个部分。`mode=disconnect` 是预定场景，实际中断须核对 `disconnected`、原调用的 `CancelledError`、不同进程的原键查询及最终读回。
+- `groups` 的键以输入文件数开头，`8` 代表逐文件，`2` 和 `4` 代表分包。`elapsed` 包含暂停，`elapsed_without_manual_recovery` 只保留无人工介入的完整任务，`elapsed_normal_only` 进一步排除注入中断的任务。日志轮转后，工具计数和时段可能与归档时不同。
 
 ## M0–M2 的验证范围
 
@@ -59,7 +126,7 @@ $m6 = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\experiments\gd-m6-20261231-1
 
 ## M2 崩溃矩阵
 
-[子进程脚本](../tests/child.py) 在指定位置直接退出，父进程重新打开原库，重复执行恢复，再对照 [模拟器](../src/geminidock_silent/simulator.py) 在 SQLite 外逐次追加并刷盘的 `actions.jsonl`。模拟器自身不按任务编号去重。下面的计数按单个测试场景列出。
+[子进程脚本](../tests/child.py) 在指定位置直接退出，父进程重新打开原库，重复执行恢复，再对照 [模拟器](../src/simulator.py) 在 SQLite 外逐次追加并刷盘的 `actions.jsonl`。模拟器自身不按任务编号去重。下面的计数按单个测试场景列出。
 
 | 中断点 | 位置数 | 退出前调用 | 恢复新增 | 预期结果 |
 |---|---:|---:|---:|---|
