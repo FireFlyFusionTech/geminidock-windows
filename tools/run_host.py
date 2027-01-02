@@ -6,12 +6,8 @@ from pathlib import Path
 
 if __name__ == "__main__":
     project = Path(__file__).resolve().parents[1]
-    paths = [str(project)]
-    optional = project / ".lab" / "m3-deps"
-    if optional.is_dir():
-        paths.append(str(optional))
-    sys.path[:0] = paths
-    os.environ["PYTHONPATH"] = os.pathsep.join(paths)
+    sys.path.insert(0, str(project))
+    os.environ["PYTHONPATH"] = str(project)
     os.environ["PYTHONUTF8"] = "1"
 
     from src.sessions import main

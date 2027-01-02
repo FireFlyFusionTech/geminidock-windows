@@ -4,10 +4,10 @@
 
 ## 一、选择任务范围
 
-在 PowerShell 7 项目根运行。需要绝对路径的 Python 3.11、项目依赖和本地 Git，仓库须已有 HEAD。安装 0.7.0 后，命令前缀 `& $py @repoCli` 也可替换为 `gd-silent-repo`。下列示例按检出目录执行，避免混用旧安装。
+在 PowerShell 7 项目根运行，沿用[安装时选定的 Python](../README.md#选择已有-python)。需要本地 Git，仓库须已有 HEAD。如果该解释器的 Scripts 目录已在 PATH 中，命令前缀 `& $py @repoCli` 也可替换为 `gd-silent-repo`。下列示例按检出目录执行，避免混用旧安装。
 
 ```powershell
-$py = 'D:/Win11/Software/Lang/miniconda/envs/audio/python.exe'
+$py = .\scripts\python.ps1
 $env:PYTHONUTF8 = '1'
 $env:PYTHONPATH = $PWD.Path
 $repoCli = @('-B','-P','-X','utf8','-m','src.repo')
@@ -18,14 +18,14 @@ $src = (Resolve-Path .).Path
 $private = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\jobs'
 New-Item -ItemType Directory -Path $private -Force | Out-Null
 $job = Join-Path $private ([guid]::NewGuid().ToString('N'))
-& $py @repoCli plan --repo $src --job $job --task '检查发布时是否复核输入，并指出遗漏的测试' --focus src/managed.py --extra src/managed.py --extra tests/test_m6.py --limit 8
+& $py @repoCli plan --repo $src --job $job --task '检查发布时是否复核输入，并指出遗漏的测试' --focus src/managed.py --limit 8
 if ($LASTEXITCODE -ne 0) { throw '检查范围和路径后再继续' }
 $plan = Get-Content -Raw -LiteralPath "$job\plan.json" | ConvertFrom-Json -AsHashtable
 $plan.source.coverage
 $plan.source.files.GetEnumerator() | ForEach-Object { [pscustomobject]@{Path=$_.Key; Reason=$_.Value.reason; Bytes=$_.Value.bytes} }
 ```
 
-示例同时给出 `--focus` 和 `--extra src/managed.py`，便于在移动源码后、Git 尚未跟踪新路径时运行。Git 已跟踪该文件时可省略对应的 `--extra`。若要选入其他未跟踪的依赖文件，也要逐一显式指定。
+示例只选择 Git 已跟踪的文件。若本机有配套测试源码，可在 `plan` 命令中追加 `--extra tests/test_m6.py`，将该忽略文件一并纳入本轮候选。
 
 `$job` 必须为新目录，其父目录已存在。私有目录内有源码原文、请求、模型结果和摘要，禁止放入源码树、交换根与其他已登记的挂载中。若原仓库已在任一 Gemini 授权根下，桌面准备会中止。先在隔离的合成仓库验证。仅限制提示词不会撤销旧的父目录权限。操作者负责核查本机上所有共享、同步与授权路径。
 
@@ -47,9 +47,9 @@ $plan.source.files.GetEnumerator() | ForEach-Object { [pscustomobject]@{Path=$_.
 
 ### A. 受限 M6 桌面
 
-本机扫描和离线文件交付可使用上文解释器。进入 M6 前按[共用环境](M6-OPERATIONS.md#共用环境)切换 `$py` 到装有项目 Windows 依赖与 MCP 2.3.0 的解释器。`GDS_TEST_MCP_PYTHON` 仅为回归测试指定子进程，不改变真实注册入口。准备时必须能读取当前用户的挂载登记，实际根须属于该项目登记的账号，且不能同时向其他账号开放该项目。
+本机扫描、离线文件交付和 M6 共用上文解释器。进入 M6 前按[共用环境](M6-OPERATIONS.md#共用环境)核对 Python 路径及 Windows 依赖。`GDS_TEST_MCP_PYTHON` 仅为回归测试指定子进程，不改变真实注册入口。准备时必须能读取当前用户的挂载登记，实际根须属于该项目登记的账号，且不能同时向其他账号开放该项目。
 
-仅使用单独新建的已登记试验库，保留[原固定样本库](M6-OPERATIONS.md#续测已有试验)。参考[首次部署与注册](M6-OPERATIONS.md#初次部署)，普通作业跳过固定样本生成和批量剧本。`$trial` 是该库的根目录，`$a` 是该库中已登记的专用小项目，二者均为绝对路径。挂载应只包含允许交给 Gemini 的材料。检查工作区、单一写入者、账号、页面和空草稿后，按[独立监测](M6-OPERATIONS.md#独立监测和派发)启动观察器，先查空队列。
+使用单独登记的工作区。参考[首次部署与注册](M6-OPERATIONS.md#初次部署)，普通作业跳过固定样本生成和批量剧本。`$trial` 是该库的根目录，`$a` 是该库中已登记的专用小项目，二者均为绝对路径。挂载应只包含允许交给 Gemini 的材料。检查工作区、单一写入者、账号、页面和空草稿后，按[独立监测](M6-OPERATIONS.md#独立监测和派发)启动观察器，先查空队列。
 
 ```powershell
 & $py @setup doctor $trial
@@ -164,19 +164,20 @@ $answer = Join-Path $round.export 'v.json'
 
 ```powershell
 $log = Join-Path $env:LOCALAPPDATA 'Gemini\connector.log'
-& $py @repoCli diagnose --log $log --start '2026-12-31T16:06:19' --end '2026-12-31T16:06:46'
+$end = Get-Date
+& $py @repoCli diagnose --log $log --start ($end.AddMinutes(-10).ToString('s')) --end ($end.ToString('s'))
 & $py @repoCli diagnose --log $log --lab $trial --task-id $taskId
 ```
 
 `HANDSHAKE_ONLY` 只见握手，`NO_KNOWN_FILE_TOOL` 包括只发现工具，`READ_OR_LIST_SEEN` 和 `WRITE_REQUEST_SEEN` 表示看见相应请求，`ERROR_SIGNAL` 包括拒绝访问或连接失败。`LOG_UNAVAILABLE` 和 `NO_TOOL_EVIDENCE` 均不能证明连接已断。`files_before_receipt` 表示当前已验证输出、尚无持久化最终答复，不用于还原历史事件的精确先后。结合截图、任务标记、实际输出和会话绑定排查，诊断不会自动重发或操作窗口。
 
-已发出界面发送动作却遇到 `UIA_UNAVAILABLE` 时，先保存原任务号、请求键和观察日志。`UNKNOWN` 仍可能有结果到达。只读查 `status`，核实原会话、挂载、账号和草稿，等待原回复稳定，再按[本机对账步骤](M4-WINDOWS.md#mcp-与本机维护)处理。禁止换键重发。若在发送前遇 `DRAFT_MISMATCH`，保留草稿并暂停。G7 的单次授权恢复仅限该条合成试验，产品没有通用的草稿自动重发入口。
+已发出界面发送动作却遇到 `UIA_UNAVAILABLE` 时，先保存原任务号、请求键和观察日志。`UNKNOWN` 仍可能有结果到达。只读查 `status`，核实原会话、挂载、账号和草稿，等待原回复稳定，再按[本机对账步骤](M6-OPERATIONS.md#本机恢复命令)处理。禁止换键重发。若在发送前遇 `DRAFT_MISMATCH`，保留草稿并暂停。不要重写或重发草稿。
 
 ## 五、复核整个试验
 
-针对 2027-01-01 的逐文件、2 包和 4 包对照，可直接查阅[分组结果与建议](LARGE-REPOSITORIES.md#g7-多文件真机对照)。[专用复核步骤](VERIFICATION.md#g7-多文件对照复核)还会逐项验证 8 个源文件的答案、断连前后是否为同一任务，以及受理到读回期间有无人工介入。下列通用审计适合其他 M6 试验。
+历史对照见[逐文件、2 包和 4 包的结果与建议](LARGE-REPOSITORIES.md#g7-多文件真机对照)。以下命令适用于持有完整工作区和日志的新试验。
 
-在观察结束、队列静止后运行[只读审计](../tests/functional/audit_repo.py)。使用与当前检出配套的测试源码，`$trial` 指向该次 M6 试验库，`$log` 为连接器日志路径。审计不会切换窗口、批准或补发，检测到任务记录在复核期间变化会以 `TRIAL_CHANGED` 中止。缺日志的样本仍保留在受理总数中。
+在观察结束、队列静止后运行只读审计（`tests/functional/audit_repo.py`）。使用与当前检出配套的测试源码，`$trial` 指向该次 M6 试验库，`$log` 为连接器日志路径。审计不会切换窗口、批准或补发，检测到任务记录在复核期间变化会以 `TRIAL_CHANGED` 中止。缺日志的样本仍保留在受理总数中。
 
 ```powershell
 $field = & $py -B -P -X utf8 tests\functional\audit_repo.py $trial --log $log | ConvertFrom-Json -Depth 50
@@ -186,7 +187,7 @@ $field.groups | ConvertTo-Json -Depth 10
 $field.tasks | Select-Object task_id,arm,turn,inputs,delivery,stage,signal,read_proof,answer_state,error,flags
 ```
 
-- 第一级按所有已受理任务、文件任务、可对照审阅任务分别计数。`groups` 以通道布局、输入数、首轮或追问分组。仅支持[对照试验](../tests/test_repo_matrix.py)的逐文件证据格式和分包审阅。普通文件、补丁和纯文本轮单列。首次准备或批准被拒的任务尚未进入账本，需另行记录。
+- 第一级按所有已受理任务、文件任务、可对照审阅任务分别计数。`groups` 以通道布局、输入数、首轮或追问分组。仅支持对照试验（`tests/test_repo_matrix.py`）的逐文件证据格式和分包审阅。普通文件、补丁和纯文本轮单列。首次准备或批准被拒的任务尚未进入账本，需另行记录。
 - `content_group` 只在能够还原本轮全部源文件时给出。它基于相对路径和原文摘要，忽略分包布局和每轮随机值。仅将此值、任务目标及环境一致的组用于对照。跨批截断的样本需另审。
 - `confirmed`、`published`、`proof_passed` 和 `completed_with_proof` 分别为确认送达、已核对发布物、通过读取证明和有证明的完成轮数。`need_context` 不计入完成。`completed_seconds` 只统计核验完成轮的受理至发布耗时，使用最近秩 P50/P95，空组只返回 `n=0`。
 - `flags` 记录监督、发送和时钟异常。`proof_and_observation` 仅统计有证明的完成轮中未发现这些异常的数量。`pauses` 是暂停事件数。原始 UI、外部提示、人工干预、输入范围和结论正确性仍需逐项复核。任务时间段可能重叠，连接器事件不能凭时间唯一归属某次调用。

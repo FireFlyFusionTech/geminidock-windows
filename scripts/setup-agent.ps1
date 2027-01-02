@@ -21,15 +21,15 @@ param(
     [ValidateRange(1,860)][int]$Seconds = 820,
     [long]$Token,
     [ValidateSet('dispatch','followup')][string]$Tool,
-    [string]$Request
+    [string]$Request,
+    [string]$Python
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw '需要 Windows 和 PowerShell 7。' }
 $root = Split-Path -Parent $PSScriptRoot
-$exe = Join-Path $root '.venv\Scripts\python.exe'
-if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw '请先运行根目录的 install.ps1。' }
+$exe = & "$PSScriptRoot\python.ps1" -Python $Python
 & $exe -I -B -c 'import pathlib,sys,geminidock_silent as g; sys.exit(pathlib.Path(g.__file__).parent != pathlib.Path(sys.argv[1]) / "src")' $root
-if ($LASTEXITCODE -ne 0) { throw '解释器没有指向当前源码，请先运行 .\install.ps1 -Upgrade。' }
+if ($LASTEXITCODE -ne 0) { throw "所选 Python 未安装当前源码。请先运行 .\install.ps1 -Python '$exe'。" }
 if ($Action -eq 'Install' -and !$Probe -and !$Mount) { throw '请指定 -Probe 或 -Mount 已授权的目录。' }
 if ($Probe -and $Mount) { throw '-Probe 和 -Mount 只能选一个。' }
 if (($Mount -or $DryRun) -and $Action -ne 'Install') { throw '只有 Install 支持 -DryRun 和 -Mount。' }

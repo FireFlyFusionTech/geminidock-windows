@@ -1,6 +1,6 @@
 # Antigravity Agent 工具与本机授权
 
-[部署或续测 M6](M6-OPERATIONS.md) · [新建 M5 对照试验](M5-WINDOWS.md#新建-m5-对照试验) · [历史证据复核](VERIFICATION.md#复核既有试验)
+[接入架构](ARCHITECTURE.md) · [新建试验](M6-OPERATIONS.md#初次部署) · [故障处理](M6-OPERATIONS.md#应急处置和回滚)
 
 本页适用于通过[工作区配置](https://antigravity.google/docs/mcp/)接入的真实宿主。`dispatch` 和 `followup` 会让 Gemini App 处理实际任务并消耗额度。`gd-silent-mcp --profile` 使用[模拟库](../README.md)，不能用于真机验收。
 
@@ -29,7 +29,7 @@
 
 ## 人工批准单次业务请求
 
-本机操作者负责安装、授权、暂停和回退，MCP 不暴露管理命令。`$py`、`@setup`、`$trial` 和 `$a` 取自相应工作区的部署步骤。下面的示例仅用于另建的普通对照工作区。不要在 M6 固定样本库或 M5 接管剧本中混入额外请求。
+本机操作者负责安装、授权、暂停和回退，MCP 不暴露管理命令。`$py`、`@setup`、`$trial` 和 `$a` 取自相应工作区的部署步骤。下面的示例仅用于另建的普通对照工作区。固定样本试验使用专用工作区。
 
 ```powershell
 $file = Join-Path $trial 'admin\review.json'
@@ -45,7 +45,7 @@ Get-Content -LiteralPath $file
 
 仅将经审核的 JSON 参数交给 Agent，要求用指定工具调用一次。默认本机一次只批准一个请求，330 秒过期。授权绑定安装 ID、请求键和解析后的参数摘要，允许改变 `background` 与 `wait_seconds`。过期后可继续查状态，重放写请求需要有效授权。追问按上表生成新参数，再用 `--tool followup` 批准。
 
-从 0.7.0 起，M6 对声明的输入在批准时另存内容摘要，首次受理和实际发送前复核。已有活动任务时拒绝用其他键覆盖批准或入队。旧的带文件批准须重新审核，旧任务同键查询和重放仍使用原记录。M4/M5 保留受理时固定输入的历史行为。多文件模式由[本机作业命令](REPO-OPERATIONS.md)生成 `bundle`、输入和输出契约，Agent 应原样提交。单查的 `file_evidence` 表示当前证据。文件已交付后还要在本机执行 `collect`，遇到 `NEED_CONTEXT` 由操作者选择补充资料。
+M6 在批准时固定声明输入的内容摘要，首次受理和实际发送前复核。已有活动任务时拒绝用其他键覆盖批准或入队。多文件模式由[本机作业命令](REPO-OPERATIONS.md)生成 `bundle`、输入和输出契约，Agent 应原样提交。单查的 `file_evidence` 表示当前证据。文件已交付后还要在本机执行 `collect`，遇到 `NEED_CONTEXT` 由操作者选择补充资料。
 
 ```powershell
 & $py @setup revoke $trial
@@ -56,26 +56,30 @@ Get-Content -LiteralPath $file
 
 ## 准备官方 CLI
 
-仅在新建工作区需要 ACP 时准备 `admin\agy.exe` 和 `admin\cli-manifest.json`。本机 M6 续测沿用已核验副本，不重复复制。换机时将 `$prior` 指向自行核验过的[官方 CLI](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli)及清单目录。清单须含 `version` 和小写十六进制 `sha512`。[ACP 客户端](../tests/functional/agy_session.py)每次启动前校验文件摘要。不要复制令牌、用户配置或会话数据。
+只有需要 ACP 的试验才准备官方 CLI。日常使用桌面宿主可以跳过。使用来自[官方渠道](https://antigravity.google/docs/getting-started/?app=antigravity&tab=cli)的 Windows `agy.exe`，先核对发布版本和来源，再验证签名并固定本次副本的摘要。ACP 客户端（`tests/functional/agy_session.py`）每次启动前都会核对该摘要。不要复制令牌、用户配置或会话数据。
 
 ```powershell
-$prior = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\experiments\gd-m6-20261231-1938\admin'
-$manifest = Get-Content -LiteralPath "$prior\cli-manifest.json" -Raw | ConvertFrom-Json
-if ((Get-FileHash -LiteralPath "$prior\agy.exe" -Algorithm SHA512).Hash -ne $manifest.sha512) {
-    throw 'CLI 文件摘要不匹配'
+$exe = (Resolve-Path -LiteralPath (Read-Host '输入已核验的官方 agy.exe 绝对路径')).Path
+$version = (Read-Host '输入已核验的 CLI 版本号').Trim()
+$signature = Get-AuthenticodeSignature -LiteralPath $exe
+if (!$version -or $signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Google LLC') {
+    throw '请核对官方 CLI 版本和签名'
 }
-$signature = Get-AuthenticodeSignature -LiteralPath "$prior\agy.exe"
-if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Google LLC') {
-    throw '请先核验官方 CLI'
-}
-if ((Test-Path -LiteralPath "$trial\admin\agy.exe") -or (Test-Path -LiteralPath "$trial\admin\cli-manifest.json")) {
+$dest = Join-Path $trial 'admin\agy.exe'
+$spec = Join-Path $trial 'admin\cli-manifest.json'
+if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $spec)) {
     throw '试验目录已有 CLI 或清单，请保留原文件'
 }
-Copy-Item -LiteralPath "$prior\agy.exe","$prior\cli-manifest.json" -Destination "$trial\admin" -ErrorAction Stop
+$sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA512).Hash.ToLowerInvariant()
+[IO.File]::Copy($exe, $dest, $false)
+if ((Get-FileHash -LiteralPath $dest -Algorithm SHA512).Hash -ne $sha) {
+    throw '试验副本与原文件不一致'
+}
+@{version=$version; sha512=$sha} | ConvertTo-Json | Set-Content -LiteralPath $spec -Encoding utf8NoBOM
 ```
 
 ## 注册与回滚检查
 
 - 先确认没有其他 Gemini 写入者。安装器只检查当前工作区中已知的冲突名称。备份在 `admin/backups/<安装 ID>` 内，已有原文件时保存 `before.bin`，原文件缺失时用 `receipt.json` 记录。备份可能包含明文凭据。
 - `doctor` 显示注册、队列暂停和执行器登记。崩溃后还要比对任务 ID、PID、执行代次与 `run-*`。`evidence/agent.jsonl`、`calls-*`、`wire-*` 分别记录 ACP 会话、业务调用和协议事件。
-- `exact=true` 表示恢复了原字节或原缺失状态。遇到无关配置增量，安装器保留增量并只移除匹配的服务。若本服务条目或备份被改动，保留当前文件和回执，先人工比对。具体步骤见 [M6 应急与回滚](M6-OPERATIONS.md#应急处置和回滚)和 [M5 结束试验](M5-WINDOWS.md#结束试验)。
+- `exact=true` 表示恢复了原字节或原缺失状态。遇到无关配置增量，安装器保留增量并只移除匹配的服务。若本服务条目或备份被改动，保留当前文件和回执，先人工比对。具体步骤见 [M6 应急与回滚](M6-OPERATIONS.md#应急处置和回滚)。

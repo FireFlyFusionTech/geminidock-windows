@@ -15,9 +15,9 @@
 
 ## 一键安装
 
-需要 Windows、PowerShell 7 和 Python 3.11+。首次安装需要能访问 Python 依赖源。
+需要 Windows、PowerShell 7 和**已有的 Python 3.11+**（含 pip）。可以直接用系统 Python 或现有 Conda 环境。脚本不创建虚拟环境，不修改系统 PATH 或宿主全局配置。首次安装需要能访问 Python 依赖源。
 
-**双击安装**　打开仓库根目录的 [install.cmd](install.cmd)，按提示选择「仅安装并自检」「接入只读探针」或「接入已授权的 Gemini 文件夹」，再按需选择宿主。首次使用建议选 `2`，先确认宿主能连接。
+**双击安装**　打开仓库根目录的 [install.cmd](install.cmd)，核对显示的 Python 路径。需要更换时输入 `P`，粘贴已有 `python.exe` 的完整路径。按提示选择「仅安装并自检」「接入只读探针」或「接入已授权的 Gemini 文件夹」，再按需选择宿主。首次使用建议选 `2`，先确认宿主能连接。
 
 **命令行安装**　在仓库根目录打开 PowerShell，使用 [install.ps1](install.ps1)。
 
@@ -27,7 +27,7 @@
 .\install.ps1 -Agent Antigravity -Probe
 ```
 
-脚本会创建或复用仓库的 `.venv`，安装 Windows 依赖，检查依赖版本，通过 stdio 实际调用 `status`，再输出要打开的 `workspace` 路径。无需激活虚拟环境、设置 `PYTHONPATH` 或手写配置。
+脚本会在选中的 Python 中以可编辑模式安装当前项目及 Windows 依赖，通过 stdio 调用 `status` 自检，再输出要打开的 `workspace` 路径。后续接入、观察器、MCP 服务和后台任务都使用该解释器，无需手写配置或设置 `PYTHONPATH`。
 
 1. 在宿主中打开输出的 `workspace` 目录，检查并按需确认工作区信任和 MCP 加载提示。
 2. 告诉 Agent「请只调用 geminidock-silent 的 status，参数为 {}，原样返回结果。」
@@ -35,15 +35,26 @@
 
 **已有授权目录**的用户可跳过探针，按[桌面交接要求](#接入真实-gemini)准备后直接执行 `.\install.ps1 -Agent Antigravity -Mount 'D:\GeminiExchange'`。
 
+### 选择已有 Python
+
+首次运行优先使用当前终端 PATH 中符合版本要求的 `python.exe`，找不到时再查询 Windows `py` 启动器已登记的解释器。安装成功后，脚本在 `%LOCALAPPDATA%\GeminiDockSilent\interpreters` 下按仓库路径分别记录所选解释器。新终端会复用该设置，`-Python` 可指定其他解释器。
+
+旧版若有 `.lab\python.txt`，脚本会在没有新设置时读取它。先运行一次 `.\install.ps1`，确认 `.\scripts\python.ps1` 输出正确，再清理旧目录中不需要的试跑数据。新安装无需创建 `.lab`。
+
+> [!NOTE]
+> 安装会按 [pyproject.toml](pyproject.toml) 调整所选环境的依赖。当前要求 `mcp>=2.3.0`。共用 Python 时，先运行 `.\install.ps1 -DryRun` 查看解释器和不满足要求的直接依赖。预览不写入设置，也不解析全部间接依赖。启动器使用 `-I`，请选用能直接写入依赖的 Python，单独装在用户目录（`pip --user`）下的包不会加载。
+
 | 需求 | 命令 |
 | --- | --- |
 | 只安装并自检 | `.\install.ps1` |
-| 指定创建虚拟环境的解释器 | `.\install.ps1 -Python 'C:\Python311\python.exe'` |
+| 指定已安装的解释器 | `.\install.ps1 -Python 'C:\Python311\python.exe'` |
+| 查看当前选用的解释器 | `.\scripts\python.ps1` |
+| 查看本仓库的设置文件路径 | `.\scripts\python.ps1 -SettingsPath` |
 | 查看计划，不安装或写入配置 | `.\install.ps1 -Agent Codex -Probe -DryRun` |
 | 更新源码后重新安装依赖 | `.\install.ps1 -Upgrade` |
 | 已安装，只接入新宿主 | `.\scripts\setup-agent.ps1 -Agent Cursor -Probe -Name cursor-demo` |
 
-安装采用可编辑模式，启动器使用绝对路径。保留仓库及 `.venv` 的位置。旧版环境需先执行一次 `-Upgrade`。脚本不会修改系统 PATH 或宿主全局配置。
+**从旧版迁移或切换 Python**　宿主配置记录了启动器和解释器的绝对路径。已有工作区应先按[停用与回滚](#停用与回滚)移除原注册，再用 `-Python` 指定新解释器并按原宿主、`-Name` 和 `-Probe` 或 `-Mount` 重新接入。旧版管理命令可追加 `-Python "$PWD\.venv\Scripts\python.exe"` 临时指定旧解释器。脚本不会删除旧目录。没有注册过宿主时直接安装即可。
 
 ## 选择宿主
 
@@ -56,7 +67,7 @@
 | [Claude Code](https://code.claude.com/docs/en/mcp) | `Claude` | `.mcp.json` |
 | [Cursor](https://cursor.com/guides/coding-agent-mcp) | `Cursor` | `.cursor/mcp.json` |
 
-Antigravity 有[历史真机验收记录](docs/M6-WINDOWS.md)。其他三种宿主已验证配置生成、启动命令、MCP 读回和回滚，实际客户端加载及真机派发仍待验证。
+Antigravity 有[真机文件任务记录](docs/LARGE-REPOSITORIES.md#a02b02-单文件任务)。其他三种宿主已验证配置生成、启动命令、MCP 读回和回滚，实际客户端加载及真机派发仍待验证。
 
 - 默认 `-Name main`。探针与真实工作区分开存放，可以同名。每个工作区只接入一个宿主，重复执行相同命令会复用注册。
 - 切换宿主时，先[回滚](#停用与回滚)原注册再接入，或为新工作区指定另一个 `-Name`。后续命令都要带上相同的 `-Name`。同一时刻只允许一个写入者操作 Gemini。
@@ -66,7 +77,7 @@ Antigravity 有[历史真机验收记录](docs/M6-WINDOWS.md)。其他三种宿�
 
 ### 1. 准备文件夹和桌面
 
-1. 打开 Windows 版 Gemini App，登录并确认可使用任务模式。已验证版本为 [1.29.3](docs/M6-WINDOWS.md#版本与统计口径)。
+1. 打开 Windows 版 Gemini App，登录并确认可使用任务模式。已验证版本为 [1.29.3](docs/LARGE-REPOSITORIES.md#实测依据)。
 2. 新建一个专用空目录，例如 `D:\GeminiExchange`，在 Gemini 的本地文件夹设置中授权读写。只放允许交给 Gemini 的材料。新增小目录不会缩小已有的父目录权限。
 3. 确认侧栏有可核对当前账号的历史会话。手动打开空白新对话，**保留设置中的授权，当前对话不选目录**，无草稿、生成、菜单或弹窗。
 4. 保持唯一的 Gemini 主窗口未最小化，切到 PowerShell 并让它覆盖 Gemini。鼠标移出 Gemini，桌面保持解锁，使用远程桌面时保持连接。
@@ -90,7 +101,7 @@ $dock | Select-Object workspace,project,trial,config
 
 新工作区应显示 `installed=True`、`projects=1`、`layout=separate`，无暂停。尚未启动观察器时 `WITNESS_OFFLINE` 正常。打开 `workspace` 后，请 Agent **只调用 `status({})`**。新库应返回 `mode=sessions`、`tasks=[]`、`paused=false`。出现 `probe` 或 `simulation` 时先核对工作区。
 
-脚本创建的工作区位于 `%LOCALAPPDATA%\GeminiDockSilent\workspaces`。以前按手册创建的 `experiments` 目录保持原样，续用旧试验请走[原工作区检查](docs/M6-OPERATIONS.md#续测已有试验)。
+脚本创建的工作区位于 `%LOCALAPPDATA%\GeminiDockSilent\workspaces`。日常使用保留该工作区与原挂载。需要验证跨项目和中断恢复时，另行[新建独立试验](docs/M6-OPERATIONS.md#初次部署)。
 
 ## 第一次任务
 
@@ -199,7 +210,7 @@ $saved = Get-Content -Raw -LiteralPath "$($dock.trial)\admin\first.json" | Conve
 先在本机按文件、符号或改动选取上下文，核对选取结果，再决定是否发送。源仓库和私有作业目录均应放在 Gemini 授权范围之外。下例只生成本地计划，需要已有提交的 Git 仓库。
 
 ```powershell
-$py = (Resolve-Path .venv\Scripts\python.exe).Path
+$py = .\scripts\python.ps1
 $repoCli = @('-B','-I','-X','utf8','-m','geminidock_silent.repo')
 $source = (Resolve-Path -LiteralPath (Read-Host '输入 Git 仓库根目录')).Path
 $jobs = Join-Path $env:LOCALAPPDATA 'GeminiDockSilent\jobs'
@@ -224,10 +235,10 @@ $plan.source.files.Keys
 这一步可选。用一个新建的模拟项目试跑两轮，不需要 Gemini 账号、文件夹授权或 Antigravity。
 
 ```powershell
-$py = (Resolve-Path .venv\Scripts\python.exe).Path
+$py = .\scripts\python.ps1
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $env:PYTHONUTF8 = '1'
-$demo = Join-Path $PWD ('.lab\demo-' + [guid]::NewGuid().ToString('N'))
+$demo = Join-Path $PWD ('tests\.runs\demo-' + [guid]::NewGuid().ToString('N'))
 $project = (New-Item -ItemType Directory -Path "$demo\project").FullName
 $state = Join-Path $demo 'state'
 $cli = @('-B','-I','-X','utf8','-m','geminidock_silent.admin','--home',$state)
@@ -260,7 +271,7 @@ if (-not $result.can_followup) { throw '请先核对首轮状态' }
 } | ConvertTo-Json | & $py @cli call --profile demo followup -
 ```
 
-模拟产物在 `$state\spool\<task_id>\published\`。`gd-silent` 和 `gd-silent-mcp --profile` 都只使用模拟库。
+模拟产物在 `$state\spool\<task_id>\published\`。`gd-silent` 和 `gd-silent-mcp --profile` 都只使用模拟库。两轮都结束后，如无需再查结果，可删除本次 `$demo` 指向的目录。其他作业、工作区及原始证据应分别管理。
 
 ## 常见问题
 
@@ -268,7 +279,8 @@ if (-not $result.can_followup) { throw '请先核对首轮状态' }
 | --- | --- |
 | 工具未出现，或者返回 `probe` / `simulation` | 核对打开的是 `$dock.workspace`，执行 `.\scripts\setup-agent.ps1 -Action Doctor`，重新加载工作区后再调用 `status({})` |
 | `MOUNT_NOT_CONNECTED` / `CONTROL_DIRECTORY_EXPOSED` | 确认 `-Mount` 是设置中直接授权的完整目录，控制目录不在任何授权根下 |
-| `INSTALLATION_MISMATCH` / `LAYOUT_CHANGED` | 检查宿主、挂载、源码和虚拟环境路径。不要直接改配置文件，切换宿主需先回滚 |
+| 找不到 Python，或安装时提示无写权限 | 使用 `.\install.ps1 -Python 'C:\Python311\python.exe'` 指向可写的已有解释器。保存的路径失效时脚本会停止，不会自动切换环境 |
+| `INSTALLATION_MISMATCH` / `LAYOUT_CHANGED` | 检查宿主、挂载、源码和 Python 路径。切换宿主或解释器前先回滚原注册，见[选择已有 Python](#选择已有-python) |
 | `ACCOUNT_UNVERIFIED` / `HANDOFF_REQUIRED` | 检查当前账号、侧栏历史链接和完整挂载路径。首次交接应为空白新对话，未选目录。已有任务保留原会话、挂载和草稿 |
 | `USER_TAKEOVER` / `DESKTOP_UNAVAILABLE` | 恢复远程连接和解锁状态，让 Gemini 保持非最小化后台。核对原任务后按[恢复步骤](docs/M6-OPERATIONS.md#应急处置和回滚)处理 |
 | `REQUEST_NOT_APPROVED` / `WITNESS_OFFLINE` | 先查原键。检查观察器、批准有效期、参数和输入摘要。新观察期需重新审核原请求 |
@@ -293,13 +305,19 @@ if (-not $result.can_followup) { throw '请先核对首轮状态' }
 
 ## 回归验证
 
-本版 467 项离线回归通过。`tests/` 由 Git 忽略，本机另存 `tests/geminidock-silent-0.7.0-windows-setup-tests.zip`，含测试源码、JUnit 报告和文件摘要。复测时使用同版源码及脚本，参考[解释器与临时目录配置](docs/LARGE-REPOSITORIES.md#九复现和上线前检查)。历史测试包对应当时的检出版本。
+本地 `tests/` 由 Git 忽略。复测需要与当前源码配套的测试脚本和 `fixtures/`，无需历史试验库或压缩包。使用 [AGENTS.md](AGENTS.md) 指定的已有 Python，在仓库根运行离线回归。`GDS_TEST_MCP_PYTHON` 可单独指定测试用 MCP 子进程的解释器。该测试不会向 Gemini 派发任务。
 
-`tests/functional/install_windows.ps1 -WheelDir <本机依赖包目录>` 在独立目录创建虚拟环境并逐一验证四种探针配置。安装自检和日常 pytest 不会向 Gemini 派发真机任务。
+```powershell
+$run = Join-Path $PWD ('tests\.runs\pytest-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $run | Out-Null
+$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD = '1'
+& 'D:/Win11/Software/Lang/miniconda/envs/audio/python.exe' -B -m pytest -q -p no:cacheprovider --basetemp $run tests
+```
+
+当前安装回归使用 `tests/functional/install_windows.ps1 -WheelDir <本机依赖包目录> -TestPython <已有测试解释器路径>`。它会改写该解释器中的可编辑安装，请只指定 `tests/` 下专门用于测试的 Python。脚本使用临时工作区验证四种探针配置，不会向 Gemini 派发真机任务。
 
 | 延伸阅读 | 内容 |
 | --- | --- |
-| [接入与回退](docs/M6-OPERATIONS.md) · [Agent 操作规则](docs/ANTIGRAVITY.md) | 已有工作区续用、批准、暂停、对账和回滚 |
+| [桌面接入架构与任务流程](docs/ARCHITECTURE.md) | 进程权限、幂等、会话绑定、文件交付与异常恢复 |
+| [接入与回退](docs/M6-OPERATIONS.md) · [Agent 操作规则](docs/ANTIGRAVITY.md) | 新建独立试验、批准、暂停、对账和回滚 |
 | [多文件操作手册](docs/REPO-OPERATIONS.md) · [技术方案与实测](docs/LARGE-REPOSITORIES.md) | 选取、分包、补充上下文和断连恢复 |
-| [Windows 真机验收](docs/M6-WINDOWS.md) · [历史验证](docs/VERIFICATION.md) | 版本、限制、回归与证据复核 |
-| [单轮试验](docs/M3-WINDOWS.md) · [多会话维护](docs/M4-WINDOWS.md) · [宿主断连测试](docs/M5-WINDOWS.md) | 早期版本的实验步骤和已知限制 |
